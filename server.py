@@ -1,21 +1,40 @@
 """天机道长 · FastAPI 服务"""
 import os
+import json
 import asyncio
+import logging
 import tempfile
 import uuid
+from datetime import datetime
 from typing import List, Dict, Optional
 
 import edge_tts
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, FileResponse
-from pydantic import BaseModel
+from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
 from config import config
 from agent import chat
+from db.database import init_db
+from pay.auth import get_current_user, is_member, set_token_cookie
+from pay import orders as order_mgr
+from pay.products import PRODUCTS, get_product_list
+from pay.hupijiao import get_hupijiao
+from pay.coinbase import get_coinbase, map_charge_status
+from pay.lemon_squeezy import get_lemon_squeezy, extract_order_id_from_meta
 
 
-app = FastAPI(title="天机道长 API", version="1.0.0")
+# ============================================================
+# 启动
+# ============================================================
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("tianji")
+
+app = FastAPI(title="天机道长 API", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,11 +45,17 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+async def startup_event():
+    init_db()
+    logger.info("✅ DB initialized")
+
+
 # ============================================================
 # 数据模型
 # ============================================================
 class Message(BaseModel):
-    role: str  # "user" / "assistant" / "system"
+    role: str
     content: str
 
 
@@ -45,17 +70,29 @@ class TTSRequest(BaseModel):
     voice: Optional[str] = None
 
 
+class PayCreateRequest(BaseModel):
+    product_key: str
+    channel: str = "auto"  # hupijiao / lemonsqueezy / coinbase / auto
+    currency_hint: str = "auto"  # cny / usd / crypto / auto
+    return_url: Optional[str] = None
+
+
 # ============================================================
-# 路由
+# 基础路由
 # ============================================================
 @app.get("/")
 async def root():
     return {
         "name": "天机道长 API",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "provider": config.provider_label(),
         "model": config.llm_model(),
-        "endpoints": ["/api/chat", "/api/tts", "/api/health"],
+        "endpoints": [
+            "/api/chat", "/api/tts", "/api/voices", "/api/health",
+            "/api/products", "/api/pay/create", "/api/membership",
+            "/api/orders", "/api/pay/notify/hupijiao",
+            "/api/pay/webhook/coinbase", "/api/pay/webhook/lemonsqueezy",
+        ],
     }
 
 
@@ -67,12 +104,23 @@ async def health():
         "model": config.llm_model(),
         "api_key_configured": bool(config.llm_api_key()),
         "voice": config.EDGE_TTS_VOICE,
+        "payments": {
+            "hupijiao": bool(config.HUPIJIAO_APP_ID and config.HUPIJIAO_APP_SECRET),
+            "lemonsqueezy": bool(config.LEMONSQUEEZY_API_KEY),
+            "coinbase": bool(config.COINBASE_API_KEY),
+        },
     }
 
 
+# ============================================================
+# 对话 + TTS
+# ============================================================
 @app.post("/api/chat")
-async def api_chat(req: ChatRequest):
-    """SSE 流式对话"""
+async def api_chat(req: ChatRequest, request: Request, user: dict = Depends(get_current_user)):
+    """SSE 流式对话（鉴权）"""
+    # 限流：每用户每分钟 30 次对话
+    if not order_mgr.check_rate_limit(user["id"], "chat", 60, 30):
+        raise HTTPException(429, "对话频率过高，请稍后再试")
     messages = [m.model_dump() for m in req.messages]
 
     async def event_gen():
@@ -82,33 +130,29 @@ async def api_chat(req: ChatRequest):
                 user_profile=req.user_profile,
                 memory_summary=req.memory_summary,
             ):
-                # SSE 格式
-                import json
                 data = json.dumps(event, ensure_ascii=False)
                 yield f"data: {data}\n\n"
         except Exception as e:
-            import json
             err = json.dumps({"type": "error", "message": str(e)}, ensure_ascii=False)
             yield f"data: {err}\n\n"
         yield "data: [DONE]\n\n"
 
-    return StreamingResponse(
+    response = StreamingResponse(
         event_gen(),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-        },
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
 
 
 @app.post("/api/tts")
-async def api_tts(req: TTSRequest):
+async def api_tts(req: TTSRequest, request: Request, user: dict = Depends(get_current_user)):
     """Edge TTS 文字转语音"""
     if not req.text or not req.text.strip():
         raise HTTPException(400, "text 不能为空")
     voice = req.voice or config.EDGE_TTS_VOICE
-    # 生成到临时文件
     out_dir = os.path.join(tempfile.gettempdir(), "tianji-tts")
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f"{uuid.uuid4().hex}.mp3")
@@ -117,18 +161,14 @@ async def api_tts(req: TTSRequest):
         await communicate.save(out_path)
     except Exception as e:
         raise HTTPException(500, f"TTS 失败: {e}")
-    if not os.path.exists(out_path):
-        raise HTTPException(500, "TTS 文件未生成")
-    return FileResponse(
-        out_path,
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "no-store"},
-    )
+    response = FileResponse(out_path, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
 
 
 @app.get("/api/voices")
 async def api_voices():
-    """返回常用中文 Edge TTS 音色"""
     return {
         "voices": [
             {"id": "zh-CN-XiaoxiaoNeural", "name": "晓晓（女·温柔）", "gender": "female"},
@@ -143,6 +183,303 @@ async def api_voices():
     }
 
 
+# ============================================================
+# 支付 — 产品列表
+# ============================================================
+@app.get("/api/products")
+async def api_products():
+    """所有产品（前端展示用）"""
+    return {"products": get_product_list()}
+
+
+# ============================================================
+# 支付 — 创建订单（核心）
+# ============================================================
+@app.post("/api/pay/create")
+async def api_pay_create(
+    req: PayCreateRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """创建支付订单（自动选渠道）"""
+    # 限流：每用户每分钟 5 次创建订单
+    if not order_mgr.check_rate_limit(user["id"], "pay_create", 60, 5):
+        raise HTTPException(429, "下单频率过高，请稍后再试")
+    try:
+        product = PRODUCTS[req.product_key]
+    except KeyError:
+        raise HTTPException(404, "产品不存在")
+
+    # 选渠道
+    channel = req.channel
+    if channel == "auto":
+        # 根据客户端 IP 简单判断（生产建议用 GeoIP）
+        client_ip = request.client.host if request.client else ""
+        if client_ip.startswith(("127.", "10.", "192.168.", "172.")):
+            # 局域网/本地访问，按货币选
+            if req.currency_hint == "cny":
+                channel = "hupijiao"
+            elif req.currency_hint == "crypto":
+                channel = "coinbase"
+            else:
+                channel = "hupijiao"
+        else:
+            # 公网访问：根据 user agent 头 Accept-Language
+            accept_lang = request.headers.get("accept-language", "").lower()
+            if "zh" in accept_lang:
+                channel = "hupijiao"
+            else:
+                channel = req.currency_hint if req.currency_hint in ("crypto",) else "lemonsqueezy"
+    currency = "CNY" if channel == "hupijiao" else "USD"
+
+    # 创建本地订单（pending）
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent", "")[:500]
+    order = order_mgr.create_order(
+        user_id=user["id"],
+        product_key=req.product_key,
+        channel=channel,
+        currency=currency,
+        client_ip=client_ip,
+        user_agent=user_agent,
+    )
+
+    # 调对应渠道的"创建支付"API
+    try:
+        if channel == "hupijiao":
+            return await _create_hupijiao(order, req, user)
+        elif channel == "lemonsqueezy":
+            return await _create_lemonsqueezy(order, req, user)
+        elif channel == "coinbase":
+            return await _create_coinbase(order, req, user)
+        else:
+            raise HTTPException(400, f"未知渠道: {channel}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"支付创建失败: {e}")
+        raise HTTPException(500, f"创建支付失败: {e}")
+
+
+async def _create_hupijiao(order, req, user):
+    if not config.HUPIJIAO_APP_ID:
+        raise HTTPException(500, "虎皮椒未配置（HUPIJIAO_APP_ID / SECRET）")
+    hpj = get_hupijiao()
+    notify_url = f"{config.PUBLIC_BASE_URL}/api/pay/notify/hupijiao"
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    product = PRODUCTS[order["product_type"] if order["product_type"] in PRODUCTS else "single"]
+    # 找 product_key（反查）
+    product_key = None
+    for k, v in PRODUCTS.items():
+        if v["name"] == order["name"]:
+            product_key = k
+            break
+    product_key = product_key or "single"
+    result = await hpj.create_payment(
+        out_trade_no=order["id"],
+        total_fee=f"{order['amount_cents'] / 100:.2f}",
+        name=order["name"],
+        notify_url=notify_url,
+        return_url=return_url,
+    )
+    return {
+        "order_id": order["id"],
+        "channel": "hupijiao",
+        "pay_url": result["pay_url"],
+        "qr_code": result.get("qr_code"),
+        "trade_no": result.get("trade_no"),
+        "amount": order["amount_cents"] / 100,
+        "currency": "CNY",
+    }
+
+
+async def _create_lemonsqueezy(order, req, user):
+    """LemonSqueezy 直接跳转 checkout URL（不开 API 创建）"""
+    variant_map = {
+        "single": config.LEMONSQUEEZY_VARIANT_SINGLE,
+        "monthly": config.LEMONSQUEEZY_VARIANT_MONTHLY,
+        "yearly": config.LEMONSQUEEZY_VARIANT_YEARLY,
+    }
+    variant_id = variant_map.get(order["product_type"])
+    if not variant_id:
+        raise HTTPException(500, f"LemonSqueezy variant 未配置: {order['product_type']}")
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    # 用 checkout_data.custom 传订单号（webhook 会回传）
+    checkout_url = f"https://store.lemonsqueezy.com/buy/{variant_id}?checkout[custom][order_id]={order['id']}&checkout[success_url]={return_url}"
+    return {
+        "order_id": order["id"],
+        "channel": "lemonsqueezy",
+        "checkout_url": checkout_url,
+        "amount": order["amount_cents"] / 100,
+        "currency": "USD",
+    }
+
+
+async def _create_coinbase(order, req, user):
+    if not config.COINBASE_API_KEY:
+        raise HTTPException(500, "Coinbase Commerce 未配置（COINBASE_API_KEY）")
+    cb = get_coinbase()
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    product = PRODUCTS
+    result = await cb.create_charge(
+        name=order["name"],
+        description=order["name"],
+        amount=f"{order['amount_cents'] / 100:.2f}",
+        currency="USD",
+        order_id=order["id"],
+        redirect_url=return_url,
+        cancel_url=return_url,
+    )
+    return {
+        "order_id": order["id"],
+        "channel": "coinbase",
+        "hosted_url": result["hosted_url"],
+        "charge_id": result["charge_id"],
+        "addresses": result["addresses"],
+        "amount": order["amount_cents"] / 100,
+        "currency": "USD",
+    }
+
+
+# ============================================================
+# 支付 — 会员状态
+# ============================================================
+@app.get("/api/membership")
+async def api_membership(request: Request, user: dict = Depends(get_current_user)):
+    """查会员状态"""
+    response = JSONResponse({
+        "user_id": user["id"],
+        "is_member": is_member(user),
+        "membership_expire_at": user.get("membership_expire_at"),
+        "total_paid_cents": user.get("total_paid_cents", 0),
+    })
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+# ============================================================
+# 支付 — 订单历史
+# ============================================================
+@app.get("/api/orders")
+async def api_orders(request: Request, user: dict = Depends(get_current_user), limit: int = 20):
+    """查用户订单历史"""
+    response = JSONResponse({
+        "orders": order_mgr.list_user_orders(user["id"], limit=limit),
+    })
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+# ============================================================
+# Webhook — 虎皮椒（GET + POST 都支持，参数同）
+# ============================================================
+@app.get("/api/pay/notify/hupijiao")
+@app.post("/api/pay/notify/hupijiao")
+async def webhook_hupijiao(request: Request):
+    """虎皮椒异步通知（验签 → 更新订单）"""
+    if request.method == "POST":
+        # 虎皮椒通常用 form-encoded POST
+        form = await request.form()
+        params = dict(form)
+    else:
+        params = dict(request.query_params)
+    logger.info(f"虎皮椒 webhook 收到: {dict((k, v if k not in ('sign',) else '***') for k, v in params.items())}")
+
+    hpj = get_hupijiao()
+    if not hpj.verify_notify(params):
+        logger.warning(f"虎皮椒 webhook 签名验证失败: {params}")
+        return {"code": 400, "msg": "签名错误"}
+
+    # 业务参数
+    out_trade_no = params.get("out_trade_no")
+    trade_status = params.get("trade_status", params.get("status"))
+    trade_no = params.get("trade_no")
+    if not out_trade_no:
+        return {"code": 400, "msg": "缺少 out_trade_no"}
+
+    # trade_status == 'TRADE_SUCCESS' 表示支付成功
+    if trade_status in ("TRADE_SUCCESS", "SUCCESS", "PAID"):
+        paid = order_mgr.mark_order_paid(out_trade_no, channel_trade_no=trade_no)
+        if paid:
+            logger.info(f"✅ 虎皮椒订单 {out_trade_no} 已标记 paid")
+    elif trade_status in ("TRADE_CLOSED", "REFUND"):
+        order_mgr.mark_order_failed(out_trade_no)
+
+    # 虎皮椒要求返回 success
+    return {"code": 200, "msg": "success"}
+
+
+# ============================================================
+# Webhook — Coinbase Commerce
+# ============================================================
+@app.post("/api/pay/webhook/coinbase")
+async def webhook_coinbase(request: Request):
+    """Coinbase 加密支付回调（验签 → 更新订单）"""
+    raw = await request.body()
+    sig = request.headers.get("X-CC-Webhook-Signature", "")
+    cb = get_coinbase()
+    if not cb.verify_webhook(raw, sig):
+        logger.warning(f"Coinbase webhook 签名验证失败")
+        raise HTTPException(400, "Invalid signature")
+    try:
+        payload = json.loads(raw)
+    except Exception:
+        raise HTTPException(400, "Invalid JSON")
+
+    event = payload.get("event", {})
+    event_type = event.get("type")
+    data = event.get("data", {})
+    order_id = data.get("metadata", {}).get("order_id")
+    if not order_id:
+        logger.warning(f"Coinbase webhook 缺 order_id: {event_type}")
+        return {"received": True}
+
+    if event_type in ("charge:confirmed", "charge:resolved"):
+        if order_mgr.mark_order_paid(order_id, channel_trade_no=data.get("id")):
+            logger.info(f"✅ Coinbase 订单 {order_id} 已标记 paid")
+    elif event_type in ("charge:failed", "charge:expired"):
+        order_mgr.mark_order_failed(order_id)
+    return {"received": True}
+
+
+# ============================================================
+# Webhook — LemonSqueezy
+# ============================================================
+@app.post("/api/pay/webhook/lemonsqueezy")
+async def webhook_lemonsqueezy(request: Request):
+    """LemonSqueezy 回调（验签 → 更新订单）"""
+    raw = await request.body()
+    sig = request.headers.get("X-Signature", "")
+    ls = get_lemon_squeezy()
+    if not ls.verify_webhook(raw, sig):
+        logger.warning(f"LemonSqueezy webhook 签名验证失败")
+        raise HTTPException(400, "Invalid signature")
+    try:
+        payload = json.loads(raw)
+    except Exception:
+        raise HTTPException(400, "Invalid JSON")
+
+    event_name = payload.get("meta", {}).get("event_name", "")
+    data = payload.get("data", {})
+    order_id = extract_order_id_from_meta(data)
+    if not order_id:
+        logger.warning(f"LemonSqueezy webhook 缺 order_id: {event_name}")
+        return {"received": True}
+
+    if event_name in ("order_created", "subscription_created", "subscription_updated", "subscription_payment_success"):
+        if order_mgr.mark_order_paid(order_id, channel_trade_no=data.get("id")):
+            logger.info(f"✅ LemonSqueezy 订单 {order_id} 已标记 paid")
+    elif event_name in ("subscription_cancelled", "subscription_expired", "order_refunded"):
+        order_mgr.mark_order_failed(order_id)
+    return {"received": True}
+
+
+# ============================================================
+# 启动
+# ============================================================
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=config.PORT, log_level="info")
+

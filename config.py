@@ -81,5 +81,32 @@ class Config:
             "openai": "OpenAI",
         }.get(cls.LLM_PROVIDER, cls.LLM_PROVIDER)
 
+    # ============================================================
+    # 支付 — 虎皮椒（国内，0.6% 费率，个人免签约）
+    # ============================================================
+    HUPIJIAO_APP_ID: str = os.getenv("HUPIJIAO_APP_ID", "")
+    HUPIJIAO_APP_SECRET: str = os.getenv("HUPIJIAO_APP_SECRET", "")
+
+    # ============================================================
+    # 支付 — LemonSqueezy（海外，0% 平台费 + 5% + $0.50 商户费）
+    # ============================================================
+    LEMONSQUEEZY_API_KEY: str = os.getenv("LEMONSQUEEZY_API_KEY", "")
+    LEMONSQUEEZY_STORE_ID: str = os.getenv("LEMONSQUEEZY_STORE_ID", "")
+    LEMONSQUEEZY_WEBHOOK_SECRET: str = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "")
+    LEMONSQUEEZY_VARIANT_SINGLE: str = os.getenv("LEMONSQUEEZY_VARIANT_SINGLE", "")
+    LEMONSQUEEZY_VARIANT_MONTHLY: str = os.getenv("LEMONSQUEEZY_VARIANT_MONTHLY", "")
+    LEMONSQUEEZY_VARIANT_YEARLY: str = os.getenv("LEMONSQUEEZY_VARIANT_YEARLY", "")
+
+    # ============================================================
+    # 支付 — Coinbase Commerce（加密 BTC/ETH/USDC，1.0% 费率）
+    # ============================================================
+    COINBASE_API_KEY: str = os.getenv("COINBASE_API_KEY", "")
+    COINBASE_WEBHOOK_SECRET: str = os.getenv("COINBASE_WEBHOOK_SECRET", "")
+
+    # ============================================================
+    # 公网基础 URL（用于构造 notify_url / return_url）
+    # ============================================================
+    PUBLIC_BASE_URL: str = os.getenv("PUBLIC_BASE_URL", "http://localhost:7860")
+
 
 config = Config()
