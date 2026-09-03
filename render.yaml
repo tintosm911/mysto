@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: tianji-bot
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_BASE_URL
+        value: https://api.siliconflow.cn/v1
+      - key: DEEPSEEK_MODEL
+        value: deepseek-ai/DeepSeek-V4-Flash
+      - key: PORT
+        value: "7860"
+      - key: ALLOWED_ORIGINS
+        value: https://17m0et2gt88gt.space.mcode.cn
