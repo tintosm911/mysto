@@ -145,7 +145,6 @@ def apply_order_effects(order_id: str):
     if product["type"] == "single":
         # 单次详批：插入 unlocks（7 天过期）
         with get_cursor() as cur:
-            expire = (datetime.utcnow() + timedelta(days=7)).isoformat()
             cur.execute(
                 "INSERT OR IGNORE INTO unlocks (order_id, user_id) VALUES (?, ?)",
                 (order_id, user_id),
@@ -154,6 +153,13 @@ def apply_order_effects(order_id: str):
         extend_membership(user_id, product["duration_days"])
     elif product["type"] == "yearly" and product.get("duration_days"):
         extend_membership(user_id, product["duration_days"])
+    elif product["type"] == "wish":
+        # 许愿：激活关联的 wish（已为 cast，这里是兜底）
+        with get_cursor() as cur:
+            cur.execute(
+                "UPDATE wishes SET status = 'cast' WHERE order_id = ? AND status = 'pending'",
+                (order_id,),
+            )
     # tip 类型不产生解锁，仅累加支付
     record_payment(user_id, amount)
 

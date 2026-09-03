@@ -23,6 +23,7 @@ from pay.products import PRODUCTS, get_product_list
 from pay.hupijiao import get_hupijiao
 from pay.coinbase import get_coinbase, map_charge_status
 from pay.lemon_squeezy import get_lemon_squeezy, extract_order_id_from_meta
+from pay import wishes as wish_mgr
 
 
 # ============================================================
@@ -474,6 +475,156 @@ async def webhook_lemonsqueezy(request: Request):
     elif event_name in ("subscription_cancelled", "subscription_expired", "order_refunded"):
         order_mgr.mark_order_failed(order_id)
     return {"received": True}
+
+
+# ============================================================
+# 许愿池 API
+# ============================================================
+class WishCastRequest(BaseModel):
+    product_key: str = Field(..., description="wish_6 / wish_18 / wish_66 / wish_128")
+    category: str = "综合"
+    text: str = Field(..., min_length=1, max_length=100)
+    channel: str = "auto"
+    currency_hint: str = "auto"
+    return_url: Optional[str] = None
+
+
+class FakePayReq:
+    """为 _create_* 辅助函数兼容的最小对象"""
+    def __init__(self, return_url=None):
+        self.return_url = return_url
+
+
+@app.post("/api/wish/cast")
+async def api_wish_cast(
+    req: WishCastRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """投币许愿（创建订单 + 返回支付链接）"""
+    if not order_mgr.check_rate_limit(user["id"], "wish_cast", 60, 5):
+        raise HTTPException(429, "许愿频率过高，请稍后再试")
+    if req.product_key not in PRODUCTS or PRODUCTS[req.product_key]["type"] != "wish":
+        raise HTTPException(404, "许愿产品不存在")
+    if req.category not in wish_mgr.WISH_CATEGORIES:
+        raise HTTPException(400, f"类别必须是 {wish_mgr.WISH_CATEGORIES} 之一")
+    if not req.text.strip():
+        raise HTTPException(400, "愿望内容不能为空")
+
+    # 选渠道
+    channel = req.channel
+    if channel == "auto":
+        client_ip = request.client.host if request.client else ""
+        if client_ip.startswith(("127.", "10.", "192.168.", "172.")):
+            channel = "hupijiao" if req.currency_hint != "crypto" else "coinbase"
+        else:
+            accept_lang = request.headers.get("accept-language", "").lower()
+            if "zh" in accept_lang:
+                channel = "hupijiao"
+            else:
+                channel = "coinbase" if req.currency_hint == "crypto" else "lemonsqueezy"
+    currency = "CNY" if channel == "hupijiao" else "USD"
+
+    # 创建订单
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent", "")[:500]
+    order = order_mgr.create_order(
+        user_id=user["id"],
+        product_key=req.product_key,
+        channel=channel,
+        currency=currency,
+        client_ip=client_ip,
+        user_agent=user_agent,
+    )
+
+    # 写愿望（pending 状态，等支付完成后变 cast）
+    try:
+        wish = wish_mgr.create_wish(
+            user_id=user["id"],
+            order_id=order["id"],
+            amount_cents=order["amount_cents"],
+            category=req.category,
+            text=req.text,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    # 调支付渠道
+    fake_req = FakePayReq(return_url=req.return_url)
+    try:
+        if channel == "hupijiao":
+            pay_data = await _create_hupijiao(order, fake_req, user)
+        elif channel == "lemonsqueezy":
+            pay_data = await _create_lemonsqueezy(order, fake_req, user)
+        elif channel == "coinbase":
+            pay_data = await _create_coinbase(order, fake_req, user)
+        else:
+            raise HTTPException(400, f"未知渠道: {channel}")
+    except Exception as e:
+        logger.exception(f"许愿支付创建失败: {e}")
+        raise HTTPException(500, f"创建支付失败: {e}")
+
+    response = JSONResponse({
+        "wish": wish,
+        "pay": pay_data,
+        "order_id": order["id"],
+    })
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+@app.get("/api/wishes")
+async def api_wishes(
+    request: Request,
+    category: Optional[str] = None,
+    limit: int = 20,
+):
+    """愿望墙（公开）"""
+    if limit > 50:
+        limit = 50
+    response = JSONResponse({
+        "wishes": wish_mgr.list_wishes_for_wall(limit=limit),
+    })
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+@app.post("/api/wish/{wish_id}/resonance")
+async def api_wish_resonance(
+    wish_id: int,
+    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """为愿望共鸣（点赞）"""
+    if not order_mgr.check_rate_limit(user["id"], "resonance", 60, 20):
+        raise HTTPException(429, "共鸣频率过高")
+    count = wish_mgr.add_resonance(wish_id, user["id"])
+    response = JSONResponse({"wish_id": wish_id, "resonance": count})
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+@app.get("/api/wishes/leaderboard")
+async def api_wishes_leaderboard(request: Request, week: bool = True, limit: int = 10):
+    """愿望榜（按金额聚合）"""
+    response = JSONResponse({
+        "leaderboard": wish_mgr.leaderboard(week=week, limit=limit),
+    })
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
+@app.get("/api/wishes/pool-stats")
+async def api_wishes_pool_stats(request: Request):
+    """许愿池统计"""
+    response = JSONResponse(wish_mgr.pool_stats())
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
 
 
 # ============================================================

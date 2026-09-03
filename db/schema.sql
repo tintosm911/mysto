@@ -73,3 +73,34 @@ CREATE TABLE IF NOT EXISTS rate_limit (
 );
 
 CREATE INDEX IF NOT EXISTS idx_rate_limit_user_action ON rate_limit(user_id, action, created_at);
+
+-- 许愿池
+CREATE TABLE IF NOT EXISTS wishes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  order_id TEXT,                  -- 关联 orders.id
+  amount_cents INTEGER NOT NULL,  -- 投币金额（分）
+  category TEXT NOT NULL,         -- 综合 / 事业 / 财运 / 爱情 / 健康 / 学业
+  text TEXT NOT NULL,             -- 100 字内
+  status TEXT NOT NULL DEFAULT 'cast',  -- cast / fulfilled / hidden
+  resonance INTEGER DEFAULT 0,    -- 共鸣数（点赞）
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes(user_id);
+CREATE INDEX IF NOT EXISTS idx_wishes_status ON wishes(status);
+CREATE INDEX IF NOT EXISTS idx_wishes_created ON wishes(created_at);
+
+-- 愿望共鸣（点赞）
+CREATE TABLE IF NOT EXISTS wish_resonance (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  wish_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(wish_id, user_id),
+  FOREIGN KEY (wish_id) REFERENCES wishes(id),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wish_resonance_wish ON wish_resonance(wish_id);
