@@ -1,0 +1,19 @@
+# 临时目录与一次性产物（不进版本库）
+.tmp/
+.tmp-sheets-args.json
+_check_*.js
+_smoke.js
+_smoke_out.txt
+$null
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本地密钥（切勿提交）
+.env
+.env.local
+*.local
+
+# 注意：assets/_incoming/ 是用户原始素材暂存区，**必须提交**
+# —— 素材库里的 library/ 版本经过压缩与裁切，原图是唯一副本，丢了不可恢复。

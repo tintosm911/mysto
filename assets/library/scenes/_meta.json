@@ -1,0 +1,36 @@
+{
+  "mural_dunhuang.jpg": {
+    "id": "scene_mural_dunhuang",
+    "character": null,
+    "usage": ["comic", "chat", "social", "deploy"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["敦煌壁画", "四大天王", "古朴", "土色", "肌理", "历史感"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "敦煌壁画风四大天王。剥落肌理极适合做背景纹理层与转场"
+  },
+  "sculpture_sikking.jpg": {
+    "id": "scene_sculpture_sikking",
+    "character": null,
+    "usage": ["comic", "chat", "social", "deploy"],
+    "emotion": "serious",
+    "pose": "full",
+    "tags": ["四大天王", "雕塑", "黑金", "暗调", "金属高光"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "黑金四大天王雕塑摄影。暗调，适合做章节页背景"
+  },
+  "statue_guanyin.jpg": {
+    "id": "char_guanyin_calm",
+    "kind": "character",
+    "character": "guanyin",
+    "usage": ["chat", "comic", "social", "interact"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["观音", "大士", "佛", "慈悲", "素描", "黑白"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "观音大士像摄影（原图带英文 'Protect Your Inner Peace' 字样，入库时需裁掉或遮罩）"
+  }
+}

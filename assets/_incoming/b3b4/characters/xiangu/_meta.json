@@ -1,0 +1,102 @@
+{
+  "apsara_smile.jpg": {
+    "id": "char_xiangu_smile",
+    "kind": "character",
+    "character": "xiangu",
+    "pose": "full",
+    "emotion": "smile",
+    "usage": [
+      "chat",
+      "comic",
+      "social",
+      "interact"
+    ],
+    "tags": [
+      "仙姑",
+      "敦煌飞天",
+      "XUER",
+      "黄绿长绸",
+      "黑底",
+      "舞姿",
+      "暂代素材"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "【暂代仙姑·灵动机灵】XUER 敦煌飞天。黄衣绿裙、双袖长绸、头戴宝冠，黑底舞台光。用户指定此批美女图暂代仙姑，后续有更合适图像可整组替换"
+  },
+  "fan_shy.jpg": {
+    "id": "char_xiangu_shy",
+    "kind": "character",
+    "character": "xiangu",
+    "pose": "full",
+    "emotion": "shy",
+    "usage": [
+      "chat",
+      "comic",
+      "social",
+      "interact"
+    ],
+    "tags": [
+      "仙姑",
+      "半遮面",
+      "团扇",
+      "青龙纹",
+      "金屏风",
+      "半写实",
+      "暂代素材"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "【暂代仙姑·含蓄】执扇半遮面。金发碧眼、玄红金线旗袍、青龙刺绣、黑纱手套，金雕屏风"
+  },
+  "back_serious.jpg": {
+    "id": "char_xiangu_serious",
+    "kind": "character",
+    "character": "xiangu",
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "chat",
+      "comic",
+      "social",
+      "interact"
+    ],
+    "tags": [
+      "仙姑",
+      "回眸",
+      "龙纹",
+      "暗金",
+      "半写实",
+      "侧背",
+      "暂代素材"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "【暂代仙姑·疏离】侧背身回首，赤金龙纹织锦。用于秘密线与收束语气的表情切换"
+  },
+  "seated_closed.jpg": {
+    "id": "char_xiangu_closed",
+    "kind": "character",
+    "character": "xiangu",
+    "pose": "full",
+    "emotion": "closed",
+    "usage": [
+      "chat",
+      "comic",
+      "social",
+      "interact"
+    ],
+    "tags": [
+      "仙姑",
+      "团扇",
+      "坐姿",
+      "金屏风",
+      "半写实",
+      "静默",
+      "暂代素材"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "【暂代仙姑·静默】金屏风前正坐持团扇。用于批语与收尾的静默表情"
+  }
+}

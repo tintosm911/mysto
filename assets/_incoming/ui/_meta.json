@@ -1,0 +1,73 @@
+{
+  "luoshu_bagua.jpg": {
+    "id": "ui_luoshu_bagua",
+    "kind": "ui",
+    "character": null,
+    "pose": "icon",
+    "emotion": "calm",
+    "usage": [
+      "deploy",
+      "comic",
+      "social",
+      "ui"
+    ],
+    "tags": [
+      "洛书",
+      "九宫",
+      "八卦",
+      "黄褐",
+      "兽纹边框",
+      "命盘底纹"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "洛书九宫八卦图。黄褐做旧底＋回纹兽纹边框。适合做命盘底纹与章节印章"
+  },
+  "bagua_taiji.jpg": {
+    "id": "ui_bagua_taiji",
+    "kind": "ui",
+    "character": null,
+    "pose": "icon",
+    "emotion": "calm",
+    "usage": [
+      "deploy",
+      "comic",
+      "social",
+      "ui"
+    ],
+    "tags": [
+      "太极",
+      "八卦",
+      "白底金框",
+      "对称",
+      "装饰"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "八卦太极图。白底金框，正圆对称。加载动画、占位图、留白装饰首选"
+  },
+  "zhuanshu_tianjing.jpg": {
+    "id": "ui_zhuanshu_tianjing",
+    "kind": "ui",
+    "character": null,
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "deploy",
+      "comic",
+      "social",
+      "ui"
+    ],
+    "tags": [
+      "篆书",
+      "相柳",
+      "玉枢十字天经",
+      "黑底",
+      "朱印",
+      "竖版"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "篆书「相柳／玉枢十字天经」。黑底白篆＋朱印，竖版。深色页面叠加用，天然适配主站深紫金"
+  }
+}

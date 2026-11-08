@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天机阁 · 神兽签</title>
+<style>
+/* ==========================================================================
+   神兽签 · 独立风格分支（冷蓝青）
+   主站是深紫金，这里刻意用冷蓝青，两套色系互不干扰
+   ========================================================================== */
+:root{
+  --bg-0:#04080f; --bg-1:#071320; --bg-2:#0c2033;
+  --blue:#4a8fb0; --cyan:#6bd0e8; --ice:#cfd8e3;
+  --gold:#d4af37; --red:#c0392b;
+  --txt:#dfe8f0; --dim:#7f93a6;
+  --line:rgba(107,208,232,.16);
+  --glow:rgba(74,143,176,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(900px 620px at 50% -6%,#0d2740 0%,var(--bg-0) 62%) fixed;
+  color:var(--txt);min-height:100vh;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  padding:26px 18px 70px;
+}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* ---------------- 顶部 ---------------- */
+.top{text-align:center;padding:14px 0 28px}
+.top h1{font-size:30px;letter-spacing:9px;font-weight:500;
+  background:linear-gradient(180deg,#eaf6ff,#6bd0e8 58%,#3f7ea3);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.top .en{font-size:11px;letter-spacing:6px;color:var(--dim);margin-top:9px}
+.top .line{width:160px;height:1px;margin:16px auto;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+
+/* ---------------- 布局 ---------------- */
+.grid{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,rgba(12,32,51,.88),rgba(7,19,32,.92));
+  border:1px solid var(--line);border-radius:16px;padding:22px;
+  box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.side{display:flex;flex-direction:column;gap:18px}
+h3{font-size:13px;letter-spacing:3px;color:var(--cyan);margin-bottom:14px;font-weight:600}
+
+/* ---------------- 摇签 ---------------- */
+.drawbox{text-align:center}
+.tube{width:148px;height:206px;margin:0 auto;position:relative;transform-origin:50% 94%}
+.tube.shake{animation:shake 1.15s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{
+  0%,100%{transform:rotate(0) translateY(0)}
+  12%{transform:rotate(-11deg) translateY(-6px)}
+  26%{transform:rotate(10deg) translateY(-11px)}
+  40%{transform:rotate(-9deg) translateY(-4px)}
+  55%{transform:rotate(8deg) translateY(-9px)}
+  70%{transform:rotate(-6deg) translateY(-2px)}
+  85%{transform:rotate(4deg) translateY(-4px)}
+}
+.tube svg{width:100%;height:100%;overflow:visible}
+.drawbtn{margin-top:4px;background:linear-gradient(180deg,rgba(74,143,176,.32),rgba(74,143,176,.12));
+  border:1px solid var(--blue);color:#d9f2fb;padding:12px 34px;border-radius:99px;
+  font-size:15px;letter-spacing:4px;cursor:pointer;font-family:inherit;transition:.2s}
+.drawbtn:hover{background:rgba(74,143,176,.45);box-shadow:0 0 22px var(--glow)}
+.drawbtn:disabled{opacity:.45;cursor:not-allowed}
+.seedrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:18px;flex-wrap:wrap}
+.seedrow input{background:rgba(0,0,0,.34);border:1px solid var(--line);border-radius:8px;
+  color:var(--txt);padding:7px 12px;font-size:13px;width:200px;font-family:inherit}
+.seedrow input:focus{outline:none;border-color:var(--blue)}
+.seedrow label{font-size:12px;color:var(--dim)}
+.mini{background:transparent;border:1px solid var(--line);color:var(--dim);
+  padding:7px 13px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.mini:hover{border-color:var(--blue);color:var(--cyan)}
+.mini.on{border-color:var(--cyan);color:var(--cyan);background:rgba(107,208,232,.1)}
+
+/* ---------------- 结果 ---------------- */
+.result{margin-top:26px;opacity:0;transform:translateY(20px);transition:.65s cubic-bezier(.2,.8,.3,1)}
+.result.show{opacity:1;transform:none}
+.rhead{display:flex;gap:20px;align-items:flex-start}
+@media(max-width:620px){.rhead{flex-direction:column}}
+.rimg{width:206px;flex:0 0 206px;border-radius:12px;overflow:hidden;
+  border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.rimg img{width:100%;display:block}
+.rinfo{flex:1;min-width:0}
+.rk{display:inline-block;font-size:11.5px;letter-spacing:2px;color:#08131f;
+  background:var(--cyan);padding:2px 11px;border-radius:4px;font-weight:700}
+.rname{font-size:29px;letter-spacing:3px;margin:11px 0 4px;color:#eaf6ff}
+.ren{font-size:11.5px;letter-spacing:3px;color:var(--dim)}
+.rtitle{font-size:13.5px;color:var(--cyan);margin-top:9px;letter-spacing:2px}
+.imag{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.imag span{font-size:11.5px;color:var(--ice);border:1px solid var(--line);
+  border-radius:99px;padding:3px 11px;background:rgba(107,208,232,.06)}
+.verse{margin-top:18px;border-left:2px solid var(--blue);padding:3px 0 3px 16px}
+.verse p{font-size:16px;line-height:2;color:#e4eef6;letter-spacing:1.6px;
+  font-family:"Songti SC","SimSun",serif}
+.reading{margin-top:15px;font-size:13.5px;line-height:2;color:var(--dim);
+  background:rgba(0,0,0,.26);border-radius:10px;padding:13px 15px;border:1px solid rgba(255,255,255,.05)}
+.gj{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
+@media(max-width:520px){.gj{grid-template-columns:1fr}}
+.gj div{border-radius:10px;padding:11px 14px;font-size:13.5px;line-height:1.8}
+.gj .g{background:rgba(74,143,176,.15);border:1px solid rgba(107,208,232,.22)}
+.gj .b{background:rgba(192,57,43,.13);border:1px solid rgba(192,57,43,.26)}
+.gj b{display:block;font-size:11px;letter-spacing:3px;margin-bottom:5px}
+.gj .g b{color:var(--cyan)}
+.gj .b b{color:#e8836e}
+.verdict{margin-top:14px;font-size:15px;line-height:1.9;color:#ffe9a8;letter-spacing:1px;
+  border-top:1px dashed rgba(212,175,55,.28);padding-top:13px}
+.verdict span{color:var(--gold);margin-right:8px}
+.stars4{margin-top:15px;display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:11px;font-size:12.5px;color:var(--dim)}
+.srow em{font-style:normal;color:var(--ice)}
+.bar{height:5px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--cyan));
+  transition:width .8s cubic-bezier(.2,.8,.3,1)}
+.srow b{font-size:11.5px;color:var(--cyan);letter-spacing:1px;min-width:44px}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.act{flex:1;min-width:130px;background:rgba(107,208,232,.1);border:1px solid var(--line);
+  color:var(--ice);padding:11px 16px;border-radius:10px;font-size:13.5px;cursor:pointer;
+  font-family:inherit;transition:.18s;letter-spacing:1px}
+.act:hover{border-color:var(--cyan);color:#eaf6ff;background:rgba(107,208,232,.2)}
+.act.primary{background:linear-gradient(180deg,rgba(74,143,176,.4),rgba(74,143,176,.16));
+  border-color:var(--blue);color:#d9f2fb}
+
+/* ---------------- 侧栏 ---------------- */
+.luck{display:flex;gap:10px;margin-top:4px}
+.luck div{flex:1;text-align:center;background:rgba(0,0,0,.26);border:1px solid var(--line);
+  border-radius:10px;padding:11px 6px}
+.luck b{display:block;font-size:21px;color:var(--cyan);margin-bottom:3px}
+.luck span{font-size:11px;color:var(--dim)}
+.codexlist{display:grid;gap:8px}
+.cfam{margin-top:14px}
+.cfam:first-child{margin-top:0}
+.cfam h4{display:flex;align-items:center;gap:9px;margin:0 0 8px;
+  font-size:11.5px;font-weight:500;letter-spacing:.2em;color:var(--dim)}
+.cfam h4::after{content:"";flex:1;height:1px;background:var(--line)}
+.cfam h4 b{color:var(--cyan);font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;
+  border:1px solid rgba(107,208,232,.3);border-radius:4px;padding:0 6px}
+.cx{display:flex;align-items:center;gap:11px;padding:7px;border-radius:9px;cursor:pointer;
+  border:1px solid transparent;transition:.16s}
+.cx:hover{border-color:var(--line);background:rgba(107,208,232,.06)}
+.cx img{width:40px;height:54px;object-fit:cover;border-radius:5px;background:#08131f;flex:0 0 40px}
+.cx .n{font-size:13.5px;color:var(--ice)}
+.cx .t{font-size:11px;color:var(--dim);margin-top:2px}
+.cx .r{margin-left:auto;font-size:10.5px;color:var(--cyan);
+  border:1px solid rgba(107,208,232,.3);border-radius:4px;padding:1px 6px}
+
+/* ---------------- 分享卡 ---------------- */
+.sheet{position:fixed;inset:0;background:rgba(2,6,12,.92);backdrop-filter:blur(6px);
+  z-index:99;display:none;align-items:center;justify-content:center;padding:24px}
+.sheet.on{display:flex}
+.sheetbox{background:var(--bg-1);border:1px solid var(--line);border-radius:14px;padding:18px;
+  max-width:460px;width:100%}
+.sheetbox canvas{width:100%;border-radius:9px;display:block;background:#04080f}
+.sheetbox .row{display:flex;gap:10px;margin-top:14px}
+.sheetbox .row .act{flex:1}
+.x{position:absolute;top:14px;right:20px;color:var(--cyan);font-size:26px;cursor:pointer;line-height:1}
+.tip{font-size:11.5px;color:var(--dim);line-height:1.9;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>神 兽 签</h1>
+    <div class="en">CELESTIAL BEAST DIVINATION · TAIJIGE</div>
+    <div class="line"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>摇 签</h3>
+      <div class="drawbox">
+        <div class="tube" id="tube">
+          <svg viewBox="0 0 148 206" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="bodyG2" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#16374f"/><stop offset=".42" stop-color="#2d7296"/>
+                <stop offset="1" stop-color="#0e2438"/>
+              </linearGradient>
+              <linearGradient id="capG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#6bd0e8"/><stop offset="1" stop-color="#2a6a8c"/>
+              </linearGradient>
+            </defs>
+            <!-- 签棍 -->
+            <g stroke-linecap="round">
+              <line x1="46" y1="52" x2="40" y2="18" stroke="#c9b184" stroke-width="3"/>
+              <line x1="62" y1="48" x2="60" y2="10" stroke="#d8c49a" stroke-width="3"/>
+              <line x1="78" y1="50" x2="86" y2="14" stroke="#c9b184" stroke-width="3"/>
+              <line x1="94" y1="54" x2="104" y2="22" stroke="#d8c49a" stroke-width="3"/>
+            </g>
+            <!-- 筒身 -->
+            <path d="M34 56 L114 56 L104 196 L44 196 Z" fill="url(#bodyG2)"/>
+            <path d="M34 56 L114 56 L112 70 L36 70 Z" fill="#0a1c2c" opacity=".55"/>
+            <ellipse cx="74" cy="56" rx="40" ry="11" fill="url(#capG)"/>
+            <ellipse cx="74" cy="56" rx="31" ry="7" fill="#08202f"/>
+            <!-- 装饰环 -->
+            <rect x="36" y="86" width="76" height="3" fill="#6bd0e8" opacity=".35"/>
+            <rect x="38" y="150" width="72" height="3" fill="#6bd0e8" opacity=".35"/>
+            <text x="74" y="126" font-size="21" fill="#cfeaf6" text-anchor="middle"
+                  font-family="Songti SC,SimSun,serif" opacity=".85">签</text>
+            <ellipse cx="74" cy="196" rx="30" ry="8" fill="#050f1a"/>
+          </svg>
+        </div>
+        <button class="drawbtn" id="drawBtn">摇 签</button>
+        <div class="seedrow">
+          <label>我的印记</label>
+          <input id="seed" placeholder="生日或昵称，留空则随机">
+          <button class="mini" id="dailyBtn">今日一签</button>
+          <button class="mini" id="clearBtn">清除</button>
+        </div>
+      </div>
+
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>今 日 运 势</h3>
+        <div class="luck" id="luck"></div>
+        <div class="tip" id="luckTip">填入「我的印记」后，每日运势按你的生日推算，同一天固定不变。</div>
+      </div>
+      <div class="card">
+        <h3>神 兽 图 鉴</h3>
+        <div id="codex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"><span class="x" id="sheetX">×</span><div class="sheetbox">
+  <canvas id="cardCanvas" width="750" height="1334"></canvas>
+  <div class="row">
+    <button class="act primary" id="dlBtn">保存图片</button>
+    <button class="act" id="closeBtn">关闭</button>
+  </div>
+  <div class="tip">分享卡已含你的神兽图腾与签文 —— 命格徽章天然适合转发，签到即裂变。</div>
+</div></div>
+
+<script src="assets/library/manifest.js"></script>
+<script src="assets/asset-library.js"></script>
+<script src="assets/shenshou-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.TJAssets, S = window.TJShenshou;
+  var $ = function (id) { return document.getElementById(id); };
+  var current = null;
+
+  /* ---------- 素材地址 ---------- */
+  function artOf(sh) {
+    var a = A.get(sh.card);
+    return a ? a.file : '';
+  }
+
+  /* ---------- 签文渲染 ---------- */
+  function render(sh) {
+    var img = artOf(sh);
+    var st = sh.stars;
+    function bar(label, v) {
+      return '<div class="srow"><em>' + label + '</em>'
+        + '<div class="bar"><i style="width:' + (v / 5 * 100) + '%"></i></div>'
+        + '<b>' + S.stars(v) + '</b></div>';
+    }
+    $('result').innerHTML =
+      '<div class="rhead">'
+      + '<div class="rimg"><img src="' + img + '" alt="' + sh.name + '"></div>'
+      + '<div class="rinfo">'
+      + '<span class="rk">' + sh.rank + '签</span>'
+      + '<div class="rname">' + sh.name + '</div>'
+      + '<div class="ren">' + sh.en + ' · ' + sh.element + '</div>'
+      + '<div class="rtitle">' + sh.title + '</div>'
+      + '<div class="imag">' + sh.imagery.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>'
+      + '</div></div>'
+      + '<div class="verse">' + sh.verse.map(function (v) { return '<p>' + v + '</p>'; }).join('') + '</div>'
+      + '<div class="reading">' + sh.reading + '</div>'
+      + '<div class="gj"><div class="g"><b>宜</b>' + sh.good + '</div>'
+      + '<div class="b"><b>忌</b>' + sh.bad + '</div></div>'
+      + '<div class="stars4">' + bar('事业', st.career) + bar('财运', st.wealth)
+      + bar('感情', st.love) + bar('健康', st.health) + '</div>'
+      + '<div class="verdict"><span>批</span>' + sh.verdict + '</div>'
+      + '<div class="acts">'
+      + '<button class="act primary" id="shareBtn">生成分享卡</button>'
+      + '<button class="act" id="againBtn">再抽一次</button>'
+      + '</div>';
+    $('result').classList.add('show');
+    $('shareBtn').onclick = function () { buildCard(sh); };
+    $('againBtn').onclick = function () { doDraw(false); };
+  }
+
+  /* ---------- 摇签 ---------- */
+  function doDraw(daily) {
+    var seed = ($('seed').value || '').trim();
+    var tube = $('tube');
+    $('drawBtn').disabled = true;
+    tube.classList.remove('shake');
+    void tube.offsetWidth;
+    tube.classList.add('shake');
+    setTimeout(function () {
+      var sh = daily ? S.dailyFortune(seed).shenshou : S.draw(seed + '|' + Date.now(), false);
+      current = sh;
+      render(sh);
+      $('drawBtn').disabled = false;
+      renderLuck();
+    }, 1150);
+  }
+
+  /* ---------- 每日运势 ---------- */
+  function renderLuck() {
+    var seed = ($('seed').value || '').trim();
+    if (!seed) {
+      $('luck').innerHTML = '<div class="tip" style="grid-column:1/-1">填入「我的印记」后显示</div>';
+      return;
+    }
+    var f = S.dailyFortune(seed);
+    $('luck').innerHTML =
+      '<div><b>' + f.lucky.color + '</b><span>幸运色</span></div>'
+      + '<div><b>' + f.lucky.number + '</b><span>幸运数</span></div>'
+      + '<div><b>' + f.lucky.direction + '</b><span>方位</span></div>';
+    $('luckTip').innerHTML = '今日图腾：<b style="color:var(--cyan)">' + f.shenshou.name + '</b>　'
+      + '宜 ' + f.shenshou.good.split(' · ')[0] + '　忌 ' + f.shenshou.bad.split(' · ')[0];
+  }
+
+  /* ---------- 图鉴 ---------- */
+  function renderCodex() {
+    var groups = S.codexByFamily ? S.codexByFamily() : [];
+    if (!groups.length) {
+      $('codex').innerHTML = '<div class="tip">暂无图鉴</div>';
+      return;
+    }
+    $('codex').innerHTML = groups.map(function (g) {
+      var items = g.items.map(function (sh) {
+        return '<div class="cx" data-id="' + sh.id + '">'
+          + '<img src="' + artOf(sh) + '" alt="">'
+          + '<div><div class="n">' + sh.name + '</div><div class="t">' + sh.title + '</div></div>'
+          + '<span class="r">' + sh.rank + '</span></div>';
+      }).join('');
+      return '<div class="cfam"><h4>' + g.name + '<b>' + g.items.length + '</b></h4>'
+        + '<div class="codexlist">' + items + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.cx'), function (el) {
+      el.onclick = function () {
+        var sh = S.byId(el.dataset.id);
+        if (sh) { current = sh; render(sh); $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      };
+    });
+  }
+
+  /* ---------- 分享卡 ---------- */
+  function buildCard(sh) {
+    var cv = $('cardCanvas'), ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+
+    // 底
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#071320'); g.addColorStop(.55, '#0a1e2e'); g.addColorStop(1, '#04080f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // 神兽色光晕
+    var rg = ctx.createRadialGradient(W * 0.5, H * 0.40, 20, W * 0.5, H * 0.40, W * 0.72);
+    rg.addColorStop(0, hexA(sh.color, .42)); rg.addColorStop(1, hexA(sh.color, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+    // 边框
+    ctx.strokeStyle = 'rgba(107,208,232,.42)'; ctx.lineWidth = 3;
+    ctx.strokeRect(34, 34, W - 68, H - 68);
+    ctx.strokeStyle = 'rgba(107,208,232,.16)'; ctx.lineWidth = 1;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+
+    // 标题
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6bd0e8';
+    ctx.font = '300 26px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('神 兽 签', W / 2, 118);
+    ctx.fillStyle = 'rgba(127,147,166,.9)';
+    ctx.font = '15px "PingFang SC",sans-serif';
+    ctx.fillText('CELESTIAL BEAST DIVINATION', W / 2, 148);
+
+    // 神兽图
+    var img = new Image();
+    img.onload = function () {
+      var iw = 430, ih = 700;
+      ctx.save();
+      ctx.globalAlpha = .97;
+      ctx.drawImage(img, (W - iw) / 2, 190, iw, ih);
+      ctx.restore();
+
+      // 名 / 签号
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#eaf6ff';
+      ctx.font = '600 52px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(sh.name, W / 2, 960);
+      ctx.fillStyle = '#7f93a6';
+      ctx.font = '17px "PingFang SC",sans-serif';
+      ctx.fillText(sh.en, W / 2, 992);
+
+      // 签号徽章
+      ctx.fillStyle = '#6bd0e8';
+      var bw = 96, bh = 40, bx = (W - bw) / 2, by = 1016;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 8); else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.fillStyle = '#08131f';
+      ctx.font = '700 21px "PingFang SC",sans-serif';
+      ctx.fillText(sh.rank + '签', W / 2, by + 28);
+
+      // 签诗
+      ctx.fillStyle = '#dfe8f0';
+      ctx.font = '25px "Songti SC","SimSun",serif';
+      sh.verse.forEach(function (v, i) { ctx.fillText(v, W / 2, 1108 + i * 42); });
+
+      // 批语
+      ctx.fillStyle = '#ffe9a8';
+      ctx.font = '21px "PingFang SC",sans-serif';
+      ctx.fillText('「' + sh.verdict + '」', W / 2, 1230);
+
+      // 底部
+      ctx.fillStyle = 'rgba(127,147,166,.75)';
+      ctx.font = '16px "PingFang SC",sans-serif';
+      ctx.fillText('天机阁 · 命格图腾', W / 2, 1288);
+
+      $('sheet').classList.add('on');
+    };
+    img.src = artOf(sh);
+  }
+
+  function hexA(hex, a) {
+    var h = hex.replace('#', '');
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  /* ---------- 绑定 ---------- */
+  $('drawBtn').onclick = function () { doDraw(false); };
+  $('dailyBtn').onclick = function () { doDraw(true); };
+  $('clearBtn').onclick = function () { $('seed').value = ''; renderLuck(); };
+  $('seed').oninput = renderLuck;
+  $('sheetX').onclick = function () { $('sheet').classList.remove('on'); };
+  $('closeBtn').onclick = function () { $('sheet').classList.remove('on'); };
+  $('dlBtn').onclick = function () {
+    var cv = $('cardCanvas');
+    var a = document.createElement('a');
+    a.download = '天机阁神兽签-' + (current ? current.id : 'beast') + '.png';
+    a.href = cv.toDataURL('image/png');
+    a.click();
+  };
+
+  renderCodex();
+  renderLuck();
+})();
+</script>
+</body>
+</html>

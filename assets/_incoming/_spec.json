@@ -1,0 +1,262 @@
+{
+  "srcdir": "C:\\Users\\Administrator\\.minimax\\v2\\assets\\2026\\11\\08",
+  "note": "2026-11-08 第二批用户素材：10 只仙侠神兽海报 + 白描将军 + 2 场景 + 3 UI。match 为源文件名中的 ASCII 令牌，避免中文文件名编码问题。",
+  "items": [
+    {
+      "match": "014-asset",
+      "to": "cards/jiaoren.jpg",
+      "meta": {
+        "id": "card_shenshou_jiaoren",
+        "kind": "card",
+        "character": "jiaoren",
+        "pose": "full",
+        "emotion": "calm",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "鲛人", "人鱼", "银蓝鳞", "云海宫殿", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "鲛人 Jiao Ren。银蓝人鱼，天宫云海，持手开阵。带书法题名与拼音，适合做图鉴卡与分享卡主体"
+      }
+    },
+    {
+      "match": "018-asset",
+      "to": "cards/yingzhao.jpg",
+      "meta": {
+        "id": "card_shenshou_yingzhao",
+        "kind": "card",
+        "character": "yingzhao",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "英招", "虎身人面", "金翼", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "英招 Ying Zhao。虎身人面神禽，金羽双翼，踏云守山门。事业线与守护线"
+      }
+    },
+    {
+      "match": "021-asset",
+      "to": "cards/zhulong.jpg",
+      "meta": {
+        "id": "card_shenshou_zhulong",
+        "kind": "card",
+        "character": "zhulong",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "烛龙", "赤龙", "神目", "日月星辰", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "烛龙 Zhu Long。赤龙衔烛衔日月，睁眼为昼闭眼为夜。宇宙级意象，宜做宏愿签"
+      }
+    },
+    {
+      "match": "023-asset",
+      "to": "cards/qilinjin.jpg",
+      "meta": {
+        "id": "card_shenshou_qilinjin",
+        "kind": "card",
+        "character": "qilinjin",
+        "pose": "full",
+        "emotion": "calm",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "麒麟", "鎏金", "火鬃", "祥瑞", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "麒麟 Qi Lin（鎏金版）。与冷蓝 3D「青焰麒麟」是两套不同美术，本条为仙侠鎏金线"
+      }
+    },
+    {
+      "match": "026-asset",
+      "to": "cards/hun.jpg",
+      "meta": {
+        "id": "card_shenshou_hun",
+        "kind": "card",
+        "character": "hun",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "讙", "独目", "青瞳", "夜行", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "讙 Hun。独目猫形，碧瞳映月，夜巡人间。洞察线与隐秘线"
+      }
+    },
+    {
+      "match": "028-asset",
+      "to": "cards/luwu.jpg",
+      "meta": {
+        "id": "card_shenshou_luwu",
+        "kind": "card",
+        "character": "luwu",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "陆吾", "虎首人躯", "昆仑", "天门", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "陆吾 Lu Wu。虎首人躯，昆仑之门吏，主守御与秩序。护宅挡煞线"
+      }
+    },
+    {
+      "match": "030-asset",
+      "to": "cards/xiangliu.jpg",
+      "meta": {
+        "id": "card_shenshou_xiangliu",
+        "kind": "card",
+        "character": "xiangliu",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "相柳", "九首", "毒泽", "青绿", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "相柳 Xiang Liu。九首人面蛇身，青碧毒泽。情欲与纠葛线，天生九头＝多头之争"
+      }
+    },
+    {
+      "match": "032-asset",
+      "to": "cards/pixiu.jpg",
+      "meta": {
+        "id": "card_shenshou_pixiu",
+        "kind": "card",
+        "character": "pixiu",
+        "pose": "full",
+        "emotion": "smile",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "貔貅", "招财", "金狮", "白金宫殿", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "貔貅 Pi Xiu。吞金纳财，尾不出户。白金宫殿气场。财运线主力"
+      }
+    },
+    {
+      "match": "765-asset",
+      "to": "cards/xuanwu.jpg",
+      "meta": {
+        "id": "card_shenshou_xuanwu",
+        "kind": "card",
+        "character": "xuanwu",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "玄武", "龟蛇", "水火", "夜空", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "玄武 Xuan Wu。龟甲负阳，蛇首衔阴，水火相济。北方、守护、 longevity 线"
+      }
+    },
+    {
+      "match": "776-asset",
+      "to": "cards/hundun.jpg",
+      "meta": {
+        "id": "card_shenshou_hundun",
+        "kind": "card",
+        "character": "hundun",
+        "pose": "full",
+        "emotion": "angry",
+        "usage": ["social", "interact", "chat", "comic"],
+        "tags": ["神兽", "混沌", "无面", "金翼", "帝鸿", "山海经", "仙侠海报", "书法题名"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "混沌 Hun Dun。如囊无面，四翼六肢，元气所生。混沌线——看不清、看不明的那种"
+      }
+    },
+    {
+      "match": "780-asset",
+      "to": "characters/jiangjun/general_baimiao.jpg",
+      "meta": {
+        "id": "char_jiangjun_serious",
+        "kind": "character",
+        "character": "jiangjun",
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["chat", "comic", "social", "interact"],
+        "tags": ["将军", "白描", "线稿", "红绶", "战甲", "云纹"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "白描将军。红绶飘带的线稿战甲将军，无题名。战阵线与护主线"
+      }
+    },
+    {
+      "match": "785-asset",
+      "to": "scenes/tiantan_ceremony.jpg",
+      "meta": {
+        "id": "scene_tiantan_ceremony",
+        "kind": "scene",
+        "character": null,
+        "pose": "full",
+        "emotion": "calm",
+        "usage": ["comic", "chat", "social", "deploy"],
+        "tags": ["天坛", "祭典", "晨光", "香炉", "双龙", "仪式感"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "天坛祭典。晨光穿过云海，龙纹栏杆与香炉，万人朝拜。顶级背景层，适合做章节页与开篇转场"
+      }
+    },
+    {
+      "match": "789-asset",
+      "to": "scenes/buddha_palm.jpg",
+      "meta": {
+        "id": "scene_buddha_palm",
+        "kind": "scene",
+        "character": null,
+        "pose": "full",
+        "emotion": "calm",
+        "usage": ["comic", "chat", "social", "deploy"],
+        "tags": ["佛像", "金身", "掌心", "小人", "尺度", "云海", "敬畏"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "佛手金像。巨佛掌心托一旅人，以小见大。哲学线与「你比你以为的大」母题"
+      }
+    },
+    {
+      "match": "792-asset",
+      "to": "ui/luoshu_bagua.jpg",
+      "meta": {
+        "id": "ui_luoshu_bagua",
+        "kind": "ui",
+        "character": null,
+        "pose": "icon",
+        "emotion": "calm",
+        "usage": ["deploy", "comic", "social", "ui"],
+        "tags": ["洛书", "九宫", "八卦", "黄褐", "兽纹边框", "命盘底纹"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "洛书九宫八卦图。黄褐做旧底＋回纹兽纹边框。适合做命盘底纹与章节印章"
+      }
+    },
+    {
+      "match": "794-asset",
+      "to": "ui/bagua_taiji.jpg",
+      "meta": {
+        "id": "ui_bagua_taiji",
+        "kind": "ui",
+        "character": null,
+        "pose": "icon",
+        "emotion": "calm",
+        "usage": ["deploy", "comic", "social", "ui"],
+        "tags": ["太极", "八卦", "白底金框", "对称", "装饰"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "八卦太极图。白底金框，正圆对称。加载动画、占位图、留白装饰首选"
+      }
+    },
+    {
+      "match": "797-asset",
+      "to": "ui/zhuanshu_tianjing.jpg",
+      "meta": {
+        "id": "ui_zhuanshu_tianjing",
+        "kind": "ui",
+        "character": null,
+        "pose": "full",
+        "emotion": "serious",
+        "usage": ["deploy", "comic", "social", "ui"],
+        "tags": ["篆书", "相柳", "玉枢十字天经", "黑底", "朱印", "竖版"],
+        "source": "batch-2026-11-08b",
+        "license": "user-provided",
+        "note": "篆书「相柳／玉枢十字天经」。黑底白篆＋朱印，竖版。深色页面叠加用，天然适配主站深紫金"
+      }
+    }
+  ]
+}

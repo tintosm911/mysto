@@ -1,0 +1,13 @@
+{
+  "calligraphy_fengsheng.jpg": {
+    "id": "ui_calligraphy_fengsheng",
+    "character": null,
+    "usage": ["deploy", "comic", "social"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["书法", "风生水起", "蓝墨", "宣纸", "竖版", "题词"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "蓝墨行书「风生水起」竖版。白底，适合做章节封面与转场，叠深色时需反相"
+  }
+}

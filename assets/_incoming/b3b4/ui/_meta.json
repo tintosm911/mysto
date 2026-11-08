@@ -1,0 +1,27 @@
+{
+  "fushen_fu.jpg": {
+    "id": "ui_fushen_fu",
+    "kind": "ui",
+    "character": null,
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "deploy",
+      "comic",
+      "social",
+      "ui"
+    ],
+    "tags": [
+      "护身符",
+      "金箔",
+      "梵文",
+      "四方兽",
+      "护身",
+      "竖版",
+      "金属"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "护身神符。金箔压印梵文真言，四方兽守角。深色页面上的高光装饰，可做分享卡封套"
+  }
+}

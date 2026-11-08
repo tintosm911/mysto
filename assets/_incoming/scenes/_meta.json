@@ -1,0 +1,51 @@
+{
+  "tiantan_ceremony.jpg": {
+    "id": "scene_tiantan_ceremony",
+    "kind": "scene",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "chat",
+      "social",
+      "deploy"
+    ],
+    "tags": [
+      "天坛",
+      "祭典",
+      "晨光",
+      "香炉",
+      "双龙",
+      "仪式感"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "天坛祭典。晨光穿过云海，龙纹栏杆与香炉，万人朝拜。顶级背景层，适合做章节页与开篇转场"
+  },
+  "buddha_palm.jpg": {
+    "id": "scene_buddha_palm",
+    "kind": "scene",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "chat",
+      "social",
+      "deploy"
+    ],
+    "tags": [
+      "佛像",
+      "金身",
+      "掌心",
+      "小人",
+      "尺度",
+      "云海",
+      "敬畏"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "佛手金像。巨佛掌心托一旅人，以小见大。哲学线与「你比你以为的大」母题"
+  }
+}
