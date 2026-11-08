@@ -246,7 +246,7 @@ Expected: PASS —— 9 tests, 0 fail
 
 ```powershell
 git -C $ROOT add assets/compliance.js tests/compliance.test.mjs
-git -C $ROOT commit -m "feat: 合规文案单一真相源 compliance.js（D1/D2/D3 + 7 项单测）"
+git -C $ROOT commit -m "feat: 合规文案单一真相源 compliance.js（D1/D2/D3 + 9 项单测）"
 ```
 
 ---
@@ -410,7 +410,8 @@ Expected: PASS —— A 类 0 命中；B 类 0 命中；豁免区报告 `assets/
 ```powershell
 $ROOT='C:\Users\Administrator\.minimax-agent-cn\projects\tianji-ge'
 $probe = Join-Path $ROOT 'zz-scan-probe.html'
-Set-Content -Path $probe -Value '<html><body><h1>包准灵验</h1><p>算命大师</p></body></html>' -Encoding UTF8
+# ★ 探针文件用 write 工具创建（内容：<html><body><h1>包准灵验</h1><p>算命大师</p></body></html>）
+#   禁用 Set-Content —— 会写 BOM，违反全局约束「文件编码 UTF-8 无 BOM」
 node "$ROOT\scripts\check-compliance.mjs"
 ```
 Expected: FAIL —— 报出 A 类 `[包准] zz-scan-probe.html:1` 与 B 类 `[算命] zz-scan-probe.html:1（可见文本）`
