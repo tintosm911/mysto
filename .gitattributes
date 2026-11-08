@@ -1,0 +1,18 @@
+# 仓库内一律 LF 行尾。
+# 本机 git 全局 core.autocrlf=true，会把检出写成 CRLF，与「文件编码 UTF-8 无 BOM、行尾 LF」
+# 的全局约束冲突，且 git stash pop 等操作会静默把整文件重写成 CRLF。
+# 用 eol=lf 覆盖 autocrlf：blob 本来就是 LF（git ls-files --eol 显示 i/lf），因此不会产生内容 diff。
+* text=auto eol=lf
+
+# 二进制资源不做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.mp3 binary
+*.mp4 binary

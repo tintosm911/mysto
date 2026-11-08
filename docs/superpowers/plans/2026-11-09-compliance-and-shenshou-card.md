@@ -262,6 +262,14 @@ git -C $ROOT commit -m "feat: 合规文案单一真相源 compliance.js（D1/D2/
 
 - [ ] **Step 1: 写脚本**
 
+> ⚠ **2026-11-09 评审后重写**：本任务实现经 Task 2 任务评审后重写，补齐了 6 项缺口 ——
+> ① 载入并校验 `assets/compliance.js` 的 D1/D2/D3/D1_SHORT ② HTML **属性值**
+> （content/alt/placeholder/title/aria-label/value）进扫描面 ③ JS 写入形态补全
+> （`+=` / 调用式 `insertAdjacentHTML()` / `setAttribute()` / 对象字面量 / 拼接）④ 行号指回**源文件**
+> ⑤ A 类漏扫通道堵死（跳过判定锚定顶层路径、扩展名小写、`.css` 纳入）⑥ spec §4.4 **允许位白名单**
+> （精确整串：「称骨算命」放行，「称骨算命大师」仍报）。
+> **最终实现以 `scripts/check-compliance.mjs` 为准，下方代码块是初版快照，仅作需求参考，不要照抄。**
+
 创建 `scripts/check-compliance.mjs`：
 
 ```javascript
@@ -1210,7 +1218,7 @@ git -C $ROOT commit -m "feat: 签卡渲染器 TJCard（1080×1920 版式 + 确�
 
 - [ ] **Step 7: 跑全部测试**
 
-Run: `node --test tests/`
+Run: `node --test "tests/*.test.mjs"`
 Expected: PASS —— 19 tests, 0 fail（compliance 11 + shenshou-card 8）
 
 Run: `node scripts/validate-assets.mjs .`
@@ -1410,8 +1418,8 @@ git -C $ROOT commit -m "refactor: 签页迁移到 TJCard 渲染器 + 主站引�
 
 - [ ] **Step 7: 跑测试确认无回归**
 
-Run: `node --test tests/`
-Expected: PASS —— 17 tests, 0 fail
+Run: `node --test "tests/*.test.mjs"`
+Expected: PASS —— 19 tests, 0 fail（compliance 11 + shenshou-card 8）
 
 - [ ] **Step 8: 提交**
 
@@ -1523,7 +1531,7 @@ if ($p) { $p | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorA
 - [ ] **Step 8: 最终跑全部检查并提交**
 
 ```powershell
-node --test tests/
+node --test "tests/*.test.mjs"
 node scripts/check-compliance.mjs
 node scripts/validate-assets.mjs .
 git -C $ROOT add scripts/validate-assets.mjs
