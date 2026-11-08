@@ -15,7 +15,7 @@
   'use strict';
 
   /** D1 娱乐性质声明（纽约 Penal Law §165.35 / FTC 要求） */
-  var D1 = '本站所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、财务或投资建议，也不保证任何结果。';
+  var D1 = '排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、财务或投资建议，也不保证任何结果。';
 
   /** D2 数据处理声明（精确表述：本地排盘 / 对话按需上传） */
   var D2 = '排盘推算在您的浏览器本地完成，不上传服务器；只有在您主动发起 AI 对话时，已登记的出生资料才会随对话发送至服务器，用于生成解读。';
@@ -53,7 +53,7 @@
 
     /** 挂载到目标元素（幂等，重复调用不重复插入） */
     mount: function (el) {
-      if (!el) return false;
+      if (!el || typeof el.insertAdjacentHTML !== 'function') return false;
       if (el.querySelector('[data-tj-compliance]')) return false;
       el.insertAdjacentHTML('beforeend', API.html());
       return true;

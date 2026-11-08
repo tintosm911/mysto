@@ -22,10 +22,31 @@ test('D2 区分本地排盘与对话上传，不笼统宣称不上传', () => {
   assert.match(C.D2, /浏览器本地/);
   assert.match(C.D2, /AI 对话/);
   assert.match(C.D2, /发送至服务器/);
-  // 「不上传服务器」只允许作为「排盘推算在浏览器本地完成」这一局部限定出现；
+  // 「不上传」类表述只允许出现一次，且必须落在「排盘推算在浏览器本地完成」这一分句内；
   // 其余位置出现即视为笼统宣称数据/出生资料不上传服务器（spec §4：虚假宣传）
-  const blanket = C.D2.replace('排盘推算在您的浏览器本地完成，不上传服务器', '');
-  assert.ok(!/不上传服务器/.test(blanket), 'D2 不得笼统宣称不上传服务器');
+  const hits = C.D2.match(/不上传|不会上传|不离开|不出浏览器|不出设备/g) || [];
+  assert.equal(hits.length, 1, 'D2 中「不上传」类表述应恰好出现 1 次，实际 ' + hits.length + ' 次');
+  assert.ok(C.D2.indexOf(hits[0]) < C.D2.indexOf('；'),
+    '「不上传」类表述必须落在排盘本地那一分句内，不能是笼统宣称');
+});
+
+test('三条声明与 spec §4.1 / §4.2 规范表述逐字一致（防口径漂移）', () => {
+  assert.equal(C.D1, '排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、财务或投资建议，也不保证任何结果。', 'D1 与 spec §4.1 规范表述不一致');
+  assert.equal(C.D2, '排盘推算在您的浏览器本地完成，不上传服务器；只有在您主动发起 AI 对话时，已登记的出生资料才会随对话发送至服务器，用于生成解读。', 'D2 与 spec §4.2 规范表述不一致');
+  assert.equal(C.D3, '付款后 7 日内、未消耗的详批可申请全额退款；已消耗的详批不予退款。', 'D3 与 spec §4.2 规范表述不一致');
+});
+
+test('mount() 幂等：首次 true、重复 false、null false、非法元素 false，且只写一次', () => {
+  const el = {
+    html: '',
+    querySelector() { return this.html.indexOf('data-tj-compliance') >= 0 ? {} : null; },
+    insertAdjacentHTML(_pos, h) { this.html += h; },
+  };
+  assert.equal(C.mount(el), true, '首次挂载应返回 true');
+  assert.equal(C.mount(el), false, '重复挂载应返回 false');
+  assert.equal(C.mount(null), false, 'null 应返回 false');
+  assert.equal(C.mount({}), false, '非元素对象应返回 false');
+  assert.equal((el.html.match(/data-tj-compliance/g) || []).length, 1, '只应写入一次声明块');
 });
 
 test('D3 含退款时限与已消耗不退规则', () => {
