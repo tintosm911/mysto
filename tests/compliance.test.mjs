@@ -31,9 +31,20 @@ test('D2 区分本地排盘与对话上传，不笼统宣称不上传', () => {
 });
 
 test('三条声明与 spec §4.1 / §4.2 规范表述逐字一致（防口径漂移）', () => {
-  assert.equal(C.D1, '排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、财务或投资建议，也不保证任何结果。', 'D1 与 spec §4.1 规范表述不一致');
+  assert.equal(C.D1, '排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、心理、财务或投资建议，不替代专业心理咨询与危机干预支持，也不保证任何结果。', 'D1 与 spec §4.1 规范表述不一致');
   assert.equal(C.D2, '排盘推算在您的浏览器本地完成，不上传服务器；只有在您主动发起 AI 对话时，已登记的出生资料才会随对话发送至服务器，用于生成解读。', 'D2 与 spec §4.2 规范表述不一致');
   assert.equal(C.D3, '付款后 7 日内、未消耗的详批可申请全额退款；已消耗的详批不予退款。', 'D3 与 spec §4.2 规范表述不一致');
+});
+
+test('D1 覆盖心理与危机干预边界（防被误判为 AI 心理疗愈服务）', () => {
+  assert.match(C.D1, /心理/, 'D1 未排除心理建议');
+  assert.match(C.D1, /不替代专业心理咨询与危机干预支持/, 'D1 缺少「不替代专业心理咨询与危机干预支持」');
+  assert.match(C.D1_SHORT, /心理/, 'D1_SHORT 未同步心理项');
+  // D1_SHORT 的「不构成」清单必须与 D1 的清单一致（仅分隔符不同）
+  const d1List = C.D1.match(/不构成([^，。]*)建议/)[1];
+  const shortList = C.D1_SHORT.match(/不构成([^·]*)建议/)[1];
+  const norm = (s) => s.replace(/[、\/或]/g, '');
+  assert.equal(norm(shortList), norm(d1List), 'D1_SHORT 与 D1 的免责清单不一致');
 });
 
 test('mount() 幂等：首次 true、重复 false、null false、非法元素 false，且只写一次', () => {
@@ -82,4 +93,46 @@ test('get() 按 id 返回，未知 id 返回空串', () => {
   assert.equal(C.get('D3'), C.D3);
   assert.equal(C.get('D1_SHORT'), C.D1_SHORT);
   assert.equal(C.get('NOPE'), '');
+});
+
+/* ---- Task 3 · 全站声明落位一致性 ---- */
+
+test('index.html / shenshou.html / pay-preview.html 静态包含 D1/D2/D3 原文', () => {
+  const targets = ['index.html', 'shenshou.html', 'pay-preview.html'];
+  for (const f of targets) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(src.includes(C.D1), f + ' 缺 D1 原文');
+    assert.ok(src.includes(C.D2), f + ' 缺 D2 原文');
+    assert.ok(src.includes(C.D3), f + ' 缺 D3 原文');
+    assert.ok(src.includes('terms.html'), f + ' 缺 terms.html 链接');
+  }
+});
+
+test('声明落地后 A 类禁用词仍为零', () => {
+  for (const f of ['index.html', 'shenshou.html', 'pay-preview.html', 'terms.html']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const w of A_WORDS) {
+      assert.ok(!src.includes(w), f + ' 命中 A 类禁用词 ' + w);
+    }
+  }
+});
+
+test('terms.html 存在且包含三条声明与退款细则', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+  assert.ok(src.includes(C.D1), 'terms.html 缺 D1 原文');
+  assert.ok(src.includes(C.D2), 'terms.html 缺 D2 原文');
+  assert.ok(src.includes(C.D3), 'terms.html 缺 D3 原文');
+  assert.match(src, /服务条款/, 'terms.html 缺标题');
+  assert.match(src, /退款/, 'terms.html 缺退款章节');
+  assert.match(src, /index\.html/, 'terms.html 缺返回首页链接');
+});
+
+test('三页面声明块未被重复注入（data-tj-compliance 标记唯一性）', () => {
+  for (const f of ['index.html', 'shenshou.html', 'pay-preview.html']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const n = (src.match(/data-tj-compliance="1"/g) || []).length;
+    assert.ok(n <= 1, f + ' 声明块标记出现 ' + n + ' 次，应至多 1 次');
+    // 静态声明块不得同时引入 mount() 运行时注入路径
+    assert.ok(!/TJCompliance\.mount\(/.test(src), f + ' 不应调用 TJCompliance.mount()');
+  }
 });

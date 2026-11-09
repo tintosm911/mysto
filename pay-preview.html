@@ -239,6 +239,23 @@
       margin-top: 12px; letter-spacing: 0.05em;
     }
     .security-note::before { content: "🔒 "; }
+    /* 支付弹窗内的合规声明（本页不加载 styles.css，样式就地定义） */
+    .pay-legal {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .pay-legal p {
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+    .pay-legal p:last-child { margin-bottom: 0; }
+    .pay-legal a { color: var(--gold-1); text-decoration: none; }
+    .pay-legal a:hover { text-decoration: underline; }
 
     /* ============================================
      * 🪙 许愿池
@@ -933,6 +950,12 @@
       </div>
       <button class="pay-action" onclick="alert('这是 UI 预览，支付逻辑见 pay-preview.html 第 350 行');">我 已 支 付</button>
       <div class="security-note">HTTPS 全程加密 · 资金由第三方平台托管</div>
+      <div class="pay-legal">
+        <p>排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、心理、财务或投资建议，不替代专业心理咨询与危机干预支持，也不保证任何结果。</p>
+        <p>排盘推算在您的浏览器本地完成，不上传服务器；只有在您主动发起 AI 对话时，已登记的出生资料才会随对话发送至服务器，用于生成解读。</p>
+        <p>付款后 7 日内、未消耗的详批可申请全额退款；已消耗的详批不予退款。
+           <a href="terms.html">服务条款与退款政策</a></p>
+      </div>
     </div>
   </div>
 
