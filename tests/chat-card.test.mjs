@@ -43,6 +43,9 @@ test('映射 seed 用用户提问而非 bot 回复（spec §5.6）', () => {
   assert.ok(/function normalizeSeedText\(/.test(chat), '缺少 normalizeSeedText');
   // 去空白与标点：Unicode 属性转义
   assert.ok(/\[\\s\\p\{P\}\\p\{S\}\]/u.test(chat), 'normalizeSeedText 未按 spec 去除空白与标点');
+  // spec §5.6 的公式是 normalize(msg.slice(0, 20))：先截 20 字再去标点，顺序不能反
+  assert.ok(/\.slice\(0, 20\)\.replace\(/.test(chat), 'normalizeSeedText 顺序与 spec §5.6 不一致');
+  assert.ok(!/\.replace\([^)]*\)\.slice\(0, 20\)/.test(chat), 'normalizeSeedText 先去标点再截断，与 spec §5.6 相反');
   assert.ok(/'tianji' \+ birth \+ normalizeSeedText\(/.test(chat), 'seed 组装不符合 spec §5.6');
 });
 

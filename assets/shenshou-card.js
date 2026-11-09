@@ -300,10 +300,15 @@
     return render(sh, opts).then(function (cv) { return cv.toDataURL('image/png'); });
   }
 
+  /** 下载文件名（提成纯函数，便于自动验证） */
+  function filename(sh) {
+    return '天机阁神兽签-' + (sh && sh.id ? sh.id : 'beast') + '.png';
+  }
+
   function download(sh, opts) {
     return dataURL(sh, opts).then(function (url) {
       var a = document.createElement('a');
-      a.download = '天机阁神兽签-' + (sh && sh.id ? sh.id : 'beast') + '.png';
+      a.download = filename(sh);
       a.href = url;
       if (document.body && document.body.appendChild) document.body.appendChild(a);
       a.click();
@@ -315,6 +320,7 @@
     render: render,
     dataURL: dataURL,
     download: download,
+    filename: filename,
     /** 返回深拷贝，避免调用方改写基准版式 */
     layout: function () { return JSON.parse(JSON.stringify(L)); },
     pickFor: pickFor,

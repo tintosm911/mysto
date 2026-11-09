@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const ROOT = path.resolve(process.argv[2] || '.');
 const sandbox = { globalThis: null, console };
 sandbox.globalThis = sandbox;
+sandbox.window = sandbox;   // asset-library.js 靠 window.TJ_ASSET_MANIFEST 自动载入
 vm.createContext(sandbox);
 
 function load(rel) {
@@ -69,6 +70,65 @@ for (const sh of all) {
   if (!fs.existsSync(path.join(ROOT, a.file))) bad(`${sh.id} 的卡图文件缺失 ${a.file}`);
 }
 ok('每只神兽的 card 均可解析到已落盘的素材');
+
+/* ---- 5b. 签卡渲染契约 ---- */
+console.log('\n[5b] 签卡渲染契约');
+load('assets/compliance.js');
+load('assets/asset-library.js');
+load('assets/shenshou-card.js');
+const C = sandbox.TJCard;
+const K = sandbox.TJCompliance;
+
+if (!C) {
+  bad('shenshou-card.js 未暴露 TJCard');
+} else {
+  for (const fn of ['render', 'dataURL', 'download', 'layout', 'pickFor', 'artOf', 'defaultLink', 'hash']) {
+    if (typeof C[fn] !== 'function') bad(`TJCard 缺少接口 ${fn}`);
+  }
+  const L = C.layout();
+  if (!L || L.canvas.width !== 1080 || L.canvas.height !== 1920) {
+    bad(`签卡画布规格不是 1080×1920：${L && L.canvas.width}×${L && L.canvas.height}`);
+  }
+  const zones = ['title', 'subtitle', 'image', 'name', 'en', 'motto', 'badge',
+                 'verse', 'yi', 'stars', 'verdict', 'link', 'disc', 'foot'];
+  const missing = zones.filter(z => !L[z]);
+  if (missing.length) bad(`版式缺少：${missing.join(', ')}`);
+  if (L.disc && L.disc.size !== 19) bad(`签卡声明字号不是 19px：${L.disc.size}`);
+  if (!/bgCard/.test(fs.readFileSync(path.join(ROOT, 'assets/shenshou-card.js'), 'utf8'))) {
+    bad('artOf 未支持 bgCard 背景插拔');
+  }
+  if (K && C.D1_SHORT !== K.D1_SHORT) bad('签卡声明短版与 compliance.js 的 D1_SHORT 不一致');
+  if (C.hash('天机阁') !== S.hash('天机阁')) bad('TJCard.hash 与签库 hash 不一致');
+  if (C.pickFor('tianji1990-08-15我想算八字') === null) bad('TJCard.pickFor 取不到神兽');
+  ok('TJCard 接口 / 1080×1920 / 13 个版式区 / 19px 声明 / bgCard 插拔 均就位');
+}
+
+/* ---- 5c. 页面集成 ---- */
+console.log('\n[5c] 页面集成');
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const shenshouHtml = fs.readFileSync(path.join(ROOT, 'shenshou.html'), 'utf8');
+const payHtml = fs.readFileSync(path.join(ROOT, 'pay-preview.html'), 'utf8');
+const chatJs = fs.readFileSync(path.join(ROOT, 'assets/chat.js'), 'utf8');
+
+for (const [name, src] of [['index.html', indexHtml], ['shenshou.html', shenshouHtml]]) {
+  if (!/shenshou-data\.js/.test(src)) bad(`${name} 未引入 shenshou-data.js`);
+  if (!/shenshou-card\.js/.test(src)) bad(`${name} 未引入 shenshou-card.js`);
+}
+if (!/chat-card\.css/.test(indexHtml)) bad('index.html 未引入 chat-card.css');
+if (!/tj-chat-card/.test(chatJs)) bad('chat.js 未挂载签卡弹层容器');
+if (!/<canvas id="cardCanvas" width="1080" height="1920">/.test(shenshouHtml)) {
+  bad('签页 canvas 尺寸不是 1080×1920');
+}
+if (!fs.existsSync(path.join(ROOT, 'terms.html'))) bad('terms.html 不存在');
+for (const [name, src] of [['index.html', indexHtml], ['shenshou.html', shenshouHtml], ['pay-preview.html', payHtml]]) {
+  if (K) {
+    for (const id of ['D1', 'D2', 'D3']) {
+      if (!src.includes(K[id])) bad(`${name} 缺 ${id} 原文`);
+    }
+  }
+  if (!/terms\.html/.test(src)) bad(`${name} 缺 terms.html 链接`);
+}
+ok('三页均已接入签库与签卡渲染器，声明落位完整');
 
 /* ---- 6. 分族覆盖 ---- */
 console.log('\n[6] 图鉴分族');

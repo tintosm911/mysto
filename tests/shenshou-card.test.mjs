@@ -155,6 +155,16 @@ test('全部 21 只神兽都有 card 素材且素材在清单内', () => {
   }
 });
 
+test('下载文件名规则固定（天机阁神兽签-<id>.png）', () => {
+  assert.equal(typeof C.filename, 'function', '缺少 filename 接口');
+  assert.equal(C.filename({ id: 'yingzhao' }), '天机阁神兽签-yingzhao.png');
+  assert.equal(C.filename(null), '天机阁神兽签-beast.png');
+  assert.equal(C.filename({}), '天机阁神兽签-beast.png');
+  // download() 必须复用同一个 filename，避免两处口径漂移
+  const src = fs.readFileSync(path.join(ROOT, 'assets/shenshou-card.js'), 'utf8');
+  assert.ok(/a\.download = filename\(sh\)/.test(src), 'download() 未复用 filename()');
+});
+
 test('签页与主站均已接入 TJCard（防止退回自绘）', () => {
   const page = fs.readFileSync(path.join(ROOT, 'shenshou.html'), 'utf8');
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
