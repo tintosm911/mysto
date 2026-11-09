@@ -323,15 +323,25 @@ A 类零命中。B 类的现有命中全部落在允许位置：
  * @param {string} [opts.link]     分享链接文本（缺省用 TJCard.DEFAULT_LINK）
  * @param {string} [opts.footer]   落款（缺省「天机阁 · 命格图腾」）
  * @param {boolean} [opts.disclaimer=true] 是否绘制 D1 短版
- * @returns {HTMLCanvasElement}
+ * @param {string} [opts.image]    主图地址（缺省走 TJCard.artOf(sh)）
+ * @param {string} [opts.disclaimerText] 声明短版（缺省用 TJCompliance.D1_SHORT）
+ * @returns {Promise<HTMLCanvasElement>}
  */
-TJCard.render(sh, opts) -> HTMLCanvasElement
-TJCard.dataURL(sh, opts) -> string            // 'image/png'
-TJCard.download(sh, opts) -> void              // 触发 <a download>
-TJCard.DEFAULT_LINK -> string
+TJCard.render(sh, opts)   -> Promise<HTMLCanvasElement>
+TJCard.dataURL(sh, opts)  -> Promise<string>        // 'image/png'
+TJCard.download(sh, opts) -> Promise<void>          // 触发 <a download>
+TJCard.layout()           -> Object                 // 1080 基准版式坐标表（深拷贝）
+TJCard.pickFor(seed, list)-> Object|null            // 确定性映射神兽
+TJCard.artOf(sh)          -> string                 // 素材地址（bgCard 优先，见 §5.7）
+TJCard.defaultLink()      -> string
+TJCard.hash(str)          -> number                 // FNV-1a，与 shenshou-data.js 一致
+TJCard.DEFAULT_LINK       -> string
+TJCard.D1_SHORT           -> string                 // 签卡内声明短版
 ```
 
-**约束**：渲染器**不依赖 DOM**，只依赖传入的 `sh` 与 `opts`；不读全局状态；不发起网络请求（图片通过 `Image` 加载后 `onload` 内绘制，源由调用方给定）。
+**约束**：渲染器**不依赖 DOM 结构**，不读应用全局状态（`State.*`），不主动发起网络请求（图片通过 `Image` 加载后 `onload` 内绘制，源由调用方给定或由 `artOf` 解析）。素材与声明文本**优先取调用方 `opts`**，缺失时才回落到 `TJAssets` / `TJCompliance` —— 两者均为**可选依赖**，缺失时降级而不报错。
+
+> **2026-11-09 Task 4 实施期修订**：原 §5.2 把 `render / dataURL / download` 写成**同步**返回。实际必须异步 —— 主图经 `Image` 加载后才能绘制，`onload` 之前画布只有底色。故三者的返回类型统一改为 `Promise`。另补两个可选项：`opts.image`（调用方直接给主图地址）与 `opts.disclaimerText`（调用方直接给声明文本），使渲染器在**不挂载 TJAssets / TJCompliance** 的场景下也能独立出图。`layout()` 返回**深拷贝**，防止调用方改写基准坐标表（单测已钉死）。`artOf()` 从签页内联函数上移到本模块，保证签页与 chat **像素级一致**（§5.8）。
 
 ### 5.3 版式规格
 
@@ -606,3 +616,4 @@ CREATE TABLE IF NOT EXISTS daily_quota (
 | 2026-11-09 | 初版。确立四阶段顺序：0 域名部署 → 1 合规文案 → 2 签卡 → 3 支付接线 → 4 全球化推广；确认签卡方案 A（静态图）、免费签卡 / 收费解读、渠道优先级 LemonSqueezy + Paddle + Coinbase + 虎皮椒 |
 | 2026-11-09 | 实施期修订（依代码核实 + Task 1 评审）：§4.1 D1 删「本地」（chat 排盘走服务端工具算法，非浏览器本地）；§4.5 签卡声明字号对齐 §5.3 的 19px、合规 API 名改 `get/html/mount`；§4.6 禁用词验收改 A/B 分级；§5.8 版式区计数改 13 |
 | 2026-11-09 | Task 3 落位期修订：① §4.1 D1 补入「心理」与「不替代专业心理咨询与危机干预支持」（对齐 MysticX.AI 已过审条款的六项结构），`D1_SHORT` 同步补「心理」；② §4.5 补记「三页静态硬编码、不调用 mount()」的落位方式；③ §4.5 补记 `shenshou.html` / `pay-preview.html` 不加载 `styles.css`、样式须就地写入两页自有 style 块这一实现事实 |
+| 2026-11-09 | Task 4 落位期修订：① §5.2 的 `render / dataURL / download` 由同步改为 **Promise**（主图须等 `Image.onload`）；② §5.2 补 `opts.image` / `opts.disclaimerText` 两个可选项与 `layout / pickFor / artOf / hash / D1_SHORT` 接口；③ §5.2 补记「渲染器不依赖 DOM 结构与全局应用状态，TJAssets / TJCompliance 为可选依赖」；④ `artOf()` 由签页内联上移至渲染器，保证 §5.8 的签页 / chat 像素级一致；⑤ §5.6 的 `SHENSHOU[hash(seed) % 21]` 落实为 `TJShenshou.SHENSHOU` **原序**（不是 `codex()` 的品级排序，否则同一 seed 会落到另一只），单测已钉死 |
