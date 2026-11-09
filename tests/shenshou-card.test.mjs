@@ -154,3 +154,22 @@ test('全部 21 只神兽都有 card 素材且素材在清单内', () => {
     assert.ok(a && a.file, sh.id + ' 的 card 素材不在清单内：' + sh.card);
   }
 });
+
+test('签页与主站均已接入 TJCard（防止退回自绘）', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'shenshou.html'), 'utf8');
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+  // 签页：引入渲染器、canvas 已是 1080×1920、绘制与下载都走 TJCard
+  assert.ok(/<script src="assets\/shenshou-card\.js"><\/script>/.test(page), '签页未引入 shenshou-card.js');
+  assert.ok(/<script src="assets\/compliance\.js"><\/script>/.test(page), '签页未引入 compliance.js');
+  assert.ok(/<canvas id="cardCanvas" width="1080" height="1920">/.test(page), '签页 canvas 尺寸未改为 1080×1920');
+  assert.ok(/TJCard\.render\(/.test(page), '签页未调用 TJCard.render');
+  assert.ok(/TJCard\.download\(/.test(page), '签页下载未走 TJCard.download');
+  assert.ok(/TJCard\.artOf\(/.test(page), '签页 artOf 未委托 TJCard.artOf');
+  assert.ok(!/function hexA\(/.test(page), '签页仍留着已迁走的 hexA');
+  assert.ok(!/ctx\.createRadialGradient/.test(page), '签页仍自绘卡片背景');
+
+  // 主站：引入签库与渲染器（chat 面板要用）
+  assert.ok(/<script src="assets\/shenshou-data\.js" defer><\/script>/.test(home), '主站未引入 shenshou-data.js');
+  assert.ok(/<script src="assets\/shenshou-card\.js" defer><\/script>/.test(home), '主站未引入 shenshou-card.js');
+});
