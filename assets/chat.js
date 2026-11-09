@@ -7,6 +7,9 @@
 (function () {
   'use strict';
 
+  // 本脚本自身的地址（用于定位同目录的 chat-card.css），defer 加载时依然有效
+  const SELF_URL = (document.currentScript && document.currentScript.src) || '';
+
   // ============================================================
   // 配置
   // ============================================================
@@ -95,6 +98,7 @@
     .tj-msg-bot .tj-msg-meta { font-size: 10px; color: #9ca3af; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
     .tj-msg-bot .tj-msg-meta button { background: none; border: 1px solid rgba(255,210,74,0.2); color: #ffd24a; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; }
     .tj-msg-bot .tj-msg-meta button:hover { background: rgba(255,210,74,0.1); }
+    .tj-msg-bot .tj-card-beast { color: #6bd0e8; font-size: 10px; letter-spacing: .02em; opacity: .92; }
 
     .tj-msg-tool {
       align-self: flex-start; max-width: 86%;
@@ -313,6 +317,9 @@
     `;
     document.body.appendChild(panel);
 
+    // 签卡预览弹层（容器常驻，避免首屏点击时再建节点）
+    ensureCardHost();
+
     // 面板头像：素材库取材（缺素材则隐藏，不留破图）
     const headAvatar = document.getElementById('tj-chat-head-avatar');
     if (headAvatar) {
@@ -452,6 +459,141 @@
     const src = avatarFor(em);
     if (src) node.style.setProperty('--tj-avatar', 'url("' + src + '")');
     else node.style.removeProperty('--tj-avatar');
+  }
+
+  // ============================================================
+  // 签卡（免费层）：签库固定字段 → 1080×1920 PNG
+  // ------------------------------------------------------------
+  // spec §5.6：seed = "tianji" + 生日 + 用户提问前 20 字（去空白与标点）
+  // spec §5.1：签卡内容全部取自签库，不请求后端、不消耗任何额度
+  // ============================================================
+
+  /** 去掉空白与标点，只留有效字符（spec §5.6「去除空白与标点」） */
+  function normalizeSeedText(s) {
+    return String(s || '').replace(/[\s\p{P}\p{S}]/gu, '').slice(0, 20);
+  }
+
+  /** 由用户提问算出 seed → 映射到签库里的某只神兽 */
+  function beastFor(userText) {
+    if (!window.TJCard) return null;
+    const birth = (State.profile && State.profile.birth) || '';
+    const seed = 'tianji' + birth + normalizeSeedText(userText);
+    return window.TJCard.pickFor(seed);
+  }
+
+  /** 注入签卡弹层样式（主站已在 head 里链了，这里兜底其它页面） */
+  function ensureCardCss() {
+    if (document.querySelector('link[data-tj-card-css]')) return;
+    const href = SELF_URL
+      ? SELF_URL.replace(/chat\.js(\?.*)?$/, 'chat-card.css')
+      : 'assets/chat-card.css';
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-tj-card-css', '1');
+    document.head.appendChild(link);
+  }
+
+  /** 创建（或取回）签卡弹层容器 */
+  function ensureCardHost() {
+    ensureCardCss();
+    let host = document.getElementById('tj-chat-card');
+    if (host) return host;
+    host = el('div', { className: 'tj-chat-card', id: 'tj-chat-card' });
+    host.addEventListener('click', (e) => {
+      if (e.target === host) host.classList.remove('on');
+    });
+    document.body.appendChild(host);
+    return host;
+  }
+
+  /** 打开签卡预览弹层（免费，不消耗任何额度） */
+  async function openCard(sh) {
+    if (!window.TJCard || !sh) return;
+    const host = ensureCardHost();
+    const cv = await window.TJCard.render(sh, { link: window.TJCard.defaultLink() });
+
+    host.innerHTML = '';
+    const box = el('div', { className: 'tj-chat-card-box' });
+    cv.className = 'tj-chat-card-canvas';
+    box.appendChild(cv);
+
+    const bar = el('div', { className: 'tj-chat-card-bar' });
+    const save = el('button', { className: 'tj-chat-card-btn primary' });
+    save.textContent = '保存图片';
+    save.addEventListener('click', () => window.TJCard.download(sh, { link: window.TJCard.defaultLink() }));
+    const close = el('button', { className: 'tj-chat-card-btn' });
+    close.textContent = '关闭';
+    close.addEventListener('click', () => host.classList.remove('on'));
+    bar.appendChild(save);
+    bar.appendChild(close);
+    box.appendChild(bar);
+
+    const tip = el('div', { className: 'tj-chat-card-tip' });
+    tip.innerHTML = '签卡包含神兽图腾、签诗与宜忌，可直接保存分享 —— '
+      + '转发它的人会打开签页抽自己的签。'
+      + '（本站内容仅供文化娱乐与自我反思参考，详见 <a href="terms.html">服务条款</a>）';
+    box.appendChild(tip);
+
+    host.appendChild(box);
+    host.classList.add('on');
+  }
+
+  /**
+   * 统一构建 bot 消息工具栏：朗读 / 复制 / 签卡 /（演示模式标签）
+   * 三条消息路径（真后端 / 演示 / fallback 演示）统一走这里，避免按钮行为漂移。
+   * @param {HTMLElement} botMsg 气泡节点
+   * @param {string} content 回复正文（朗读 / 复制用）
+   * @param {Object} [opts]
+   * @param {boolean} [opts.speak] 是否显示「🔊 朗读」
+   * @param {boolean} [opts.demo] 是否显示「演示模式」标签
+   * @param {string} [opts.seedText] 本轮用户提问（签卡映射用，spec §5.6）
+   */
+  function attachMeta(botMsg, content, opts) {
+    opts = opts || {};
+    const meta = el('div', { className: 'tj-msg-meta' });
+
+    if (opts.speak) {
+      const speakBtn = el('button');
+      speakBtn.textContent = '🔊 朗读';
+      speakBtn.addEventListener('click', () => {
+        if (State.voiceEnabled) speakEdge(content, State.voiceName);
+      });
+      meta.appendChild(speakBtn);
+    }
+
+    const copyBtn = el('button');
+    copyBtn.textContent = '📋 复制';
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(content).then(() => {
+        copyBtn.textContent = '✓ 已复制';
+        setTimeout(() => copyBtn.textContent = '📋 复制', 1500);
+      });
+    });
+    meta.appendChild(copyBtn);
+
+    // 签卡（免费层）：内容全部来自签库，不打后端、不消耗额度
+    const sh = beastFor(opts.seedText);
+    if (sh) {
+      const beastTag = el('span', { className: 'tj-card-beast' });
+      beastTag.textContent = '本次卦象 · ' + sh.name + ' · ' + sh.title;
+      meta.appendChild(beastTag);
+
+      const cardBtn = el('button');
+      cardBtn.textContent = '🖼 签卡';
+      cardBtn.title = '生成这张卦象的签卡图片（免费）';
+      cardBtn.addEventListener('click', () => openCard(sh));
+      meta.appendChild(cardBtn);
+    }
+
+    if (opts.demo) {
+      const demoTag = el('span', { style: 'color:#6b7280;font-size:10px;margin-left:auto;' });
+      demoTag.textContent = '演示模式';
+      meta.appendChild(demoTag);
+    }
+
+    botMsg.appendChild(meta);
+    return meta;
   }
 
   function renderHistory() {
@@ -866,21 +1008,8 @@
       if (State.voiceEnabled) speakBrowser(reply);
       State.history.push({ role: 'assistant', content: reply });
       saveHistory(State.history);
-      // 添加工具栏
-      const meta = el('div', { className: 'tj-msg-meta' });
-      const copyBtn = el('button');
-      copyBtn.textContent = '📋 复制';
-      copyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(reply).then(() => {
-          copyBtn.textContent = '✓ 已复制';
-          setTimeout(() => copyBtn.textContent = '📋 复制', 1500);
-        });
-      });
-      const demoTag = el('span', { style: 'color:#6b7280;font-size:10px;margin-left:auto;' });
-      demoTag.textContent = '演示模式';
-      meta.appendChild(copyBtn);
-      meta.appendChild(demoTag);
-      botMsg.appendChild(meta);
+      // 添加工具栏（朗读 / 复制 / 签卡 / 演示模式标签）
+      attachMeta(botMsg, reply, { demo: true, seedText: text });
       State.isStreaming = false;
       document.getElementById('tj-send').disabled = false;
       return;
@@ -938,25 +1067,9 @@
         }
       }
       typing.remove();
-      // 添加工具栏（朗读 / 重听）
+      // 添加工具栏（朗读 / 复制 / 签卡）
       if (botContent) {
-        const meta = el('div', { className: 'tj-msg-meta' });
-        const speakBtn = el('button');
-        speakBtn.textContent = '🔊 朗读';
-        speakBtn.addEventListener('click', () => {
-          if (State.voiceEnabled) speakEdge(botContent, State.voiceName);
-        });
-        const copyBtn = el('button');
-        copyBtn.textContent = '📋 复制';
-        copyBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(botContent).then(() => {
-            copyBtn.textContent = '✓ 已复制';
-            setTimeout(() => copyBtn.textContent = '📋 复制', 1500);
-          });
-        });
-        meta.appendChild(speakBtn);
-        meta.appendChild(copyBtn);
-        botMsg.appendChild(meta);
+        attachMeta(botMsg, botContent, { speak: true, seedText: text });
 
         if (State.voiceEnabled) {
           speakEdge(botContent, State.voiceName);
@@ -990,21 +1103,8 @@
         if (State.voiceEnabled) speakBrowser(reply);
         State.history.push({ role: 'assistant', content: reply });
         saveHistory(State.history);
-        // 复制 + 演示模式标签
-        const meta = el('div', { className: 'tj-msg-meta' });
-        const copyBtn = el('button');
-        copyBtn.textContent = '📋 复制';
-        copyBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(reply).then(() => {
-            copyBtn.textContent = '✓ 已复制';
-            setTimeout(() => copyBtn.textContent = '📋 复制', 1500);
-          });
-        });
-        const demoTag = el('span', { style: 'color:#6b7280;font-size:10px;margin-left:auto;' });
-        demoTag.textContent = '演示模式';
-        meta.appendChild(copyBtn);
-        meta.appendChild(demoTag);
-        botMsg.appendChild(meta);
+        // 添加工具栏（复制 / 签卡 / 演示模式标签）
+        attachMeta(botMsg, reply, { demo: true, seedText: text });
       } catch (e2) {
         botMsg.textContent = '[道长叹气] ' + e2.message;
       }
