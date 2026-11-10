@@ -99,6 +99,13 @@
     .tj-msg-bot .tj-msg-meta button { background: none; border: 1px solid rgba(255,210,74,0.2); color: #ffd24a; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; }
     .tj-msg-bot .tj-msg-meta button:hover { background: rgba(255,210,74,0.1); }
     .tj-msg-bot .tj-card-beast { color: #6bd0e8; font-size: 10px; letter-spacing: .02em; opacity: .92; }
+    /* chat 面板底部合规声明（spec §4.3 落点，首次展开时填入 D1） */
+    .tj-chat-compliance {
+      padding: 8px 14px 10px; font-size: 10px; line-height: 1.7;
+      color: rgba(255,255,255,.38); text-align: center;
+      border-top: 1px solid rgba(255,210,74,.12);
+    }
+    .tj-chat-compliance:empty { display: none; }
 
     .tj-msg-tool {
       align-self: flex-start; max-width: 86%;
@@ -314,6 +321,7 @@
         <button class="tj-btn" id="tj-mic" title="语音输入">🎙</button>
         <button class="tj-btn" id="tj-send" title="发送">➤</button>
       </div>
+      <div class="tj-chat-compliance" id="tj-chat-compliance"></div>
     `;
     document.body.appendChild(panel);
 
@@ -361,8 +369,22 @@
     const panel = document.getElementById('tj-chat-panel');
     panel.classList.toggle('open', State.isOpen);
     if (State.isOpen) {
+      showChatCompliance();
       setTimeout(() => document.getElementById('tj-chat-input').focus(), 100);
     }
+  }
+
+  /**
+   * chat 面板底部的合规声明（spec §4.3 / §4.6 落点之一）。
+   * 首次展开面板时写入一行 D1；文本取自 assets/compliance.js 的单一真相源，不在此处硬编码副本。
+   */
+  function showChatCompliance() {
+    const box = document.getElementById('tj-chat-compliance');
+    if (!box || box.dataset.filled) return;
+    const K = window.TJCompliance;
+    if (!K || !K.D1) return;
+    box.dataset.filled = '1';
+    box.textContent = K.D1;
   }
 
   function toggleMic() {

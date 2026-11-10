@@ -136,3 +136,11 @@ test('三页面声明块未被重复注入（data-tj-compliance 标记唯一性�
     assert.ok(!/TJCompliance\.mount\(/.test(src), f + ' 不应调用 TJCompliance.mount()');
   }
 });
+
+test('terms.html 不谎称出生资料存进了账号数据库（后端 users 表无该字段、无落库代码）', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+  assert.ok(!/存储于账号数据库/.test(src), 'terms.html 仍声称出生资料存储于账号数据库');
+  assert.ok(!/登记资料存储/.test(src), 'terms.html 仍声称登记资料存储');
+  assert.ok(/不写入本站账号数据库/.test(src), 'terms.html 未声明出生资料不写入账号数据库');
+  assert.ok(/浏览器/.test(src) && /本地存储/.test(src), 'terms.html 未说明出生资料实际存在浏览器本地存储');
+});

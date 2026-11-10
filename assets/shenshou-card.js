@@ -107,6 +107,28 @@
   /* ---------- 素材 ---------- */
 
   /**
+   * contain 适配：保持原图比例，在绘制盒内居中。
+   * ⚠ 为什么不能直接 drawImage(img, x, y, w, h)：
+   *   版式盒是 480×780（ar 0.615），但 21 张素材原比例各不相同
+   *   （720×1600 ar 0.45 / 899×1600 ar 0.562 / 1080×1440 ar 0.75 …），
+   *   强行拉伸会让每一张都变形（实测横向最多压窄 28%、纵向最多拉高 22%）。
+   *   480×780 是**版式区**的尺寸，图片在区内按 contain 摆放才是正确做法。
+   */
+  function containRect(iw, ih, box) {
+    if (!iw || !ih || !box) {
+      return { x: box.x, y: box.y, w: box.w, h: box.h };
+    }
+    var scale = Math.min(box.w / iw, box.h / ih);
+    var w = iw * scale, h = ih * scale;
+    return {
+      x: box.x + (box.w - w) / 2,
+      y: box.y + (box.h - h) / 2,
+      w: w,
+      h: h
+    };
+  }
+
+  /**
    * 签卡主图地址（spec §5.7 · 背景来源可插拔）
    * 优先取专用背景图 sh.bgCard；没有或素材缺失则回退 sh.card；都没有则空串。
    */
@@ -286,8 +308,10 @@
       if (!src) { done(); return; }
       var img = new Image();
       img.onload = function () {
+        // contain 适配：保住原图比例，不拉伸
+        var r = containRect(img.naturalWidth || img.width, img.naturalHeight || img.height, L.image);
         ctx.globalAlpha = 0.97;
-        ctx.drawImage(img, L.image.x, L.image.y, L.image.w, L.image.h);
+        ctx.drawImage(img, r.x, r.y, r.w, r.h);
         ctx.globalAlpha = 1;
         done();
       };
@@ -325,6 +349,7 @@
     layout: function () { return JSON.parse(JSON.stringify(L)); },
     pickFor: pickFor,
     artOf: artOf,
+    containRect: containRect,
     defaultLink: function () { return DEFAULT_LINK; },
     hash: hash,
     DEFAULT_LINK: DEFAULT_LINK,

@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const chat = read('assets/chat.js');
@@ -62,7 +64,7 @@ test('弹层样式：独立 css + 主站已链接', () => {
   assert.ok(/\.tj-chat-card-canvas/.test(css), 'chat-card.css 缺少画布样式');
   assert.ok(/\.tj-chat-card-btn/.test(css), 'chat-card.css 缺少按钮样式');
   assert.ok(/max-height/.test(css), 'chat-card.css 未约束画布高度（会溢出）');
-  assert.ok(/<link rel="stylesheet" href="assets\/chat-card\.css"/.test(home), '主站未引入 chat-card.css');
+  assert.ok(/<link rel="stylesheet" href="assets\/chat-card\.css(\?v=\d+)?"/.test(home), '主站未引入 chat-card.css');
 });
 
 test('签卡弹层容器由 chat.js 自建（幂等）', () => {
@@ -70,4 +72,13 @@ test('签卡弹层容器由 chat.js 自建（幂等）', () => {
   assert.ok(/id: 'tj-chat-card'/.test(chat), '弹层容器 id 不符');
   assert.ok(/ensureCardHost\(\);/.test(chat), 'ensureMounted 未创建弹层容器');
   assert.ok(/link\[data-tj-card-css\]/.test(chat), '样式注入未做幂等判断');
+});
+
+test('chat 面板底部有 D1 声明（spec §4.3 / §4.6 落点），且不硬编码副本', () => {
+  assert.ok(/id="tj-chat-compliance"/.test(chat), 'chat 面板缺少合规声明容器');
+  assert.ok(/function showChatCompliance\(\)/.test(chat), '缺少 showChatCompliance');
+  assert.ok(/showChatCompliance\(\);/.test(chat), '面板展开时未调用 showChatCompliance');
+  assert.ok(/box\.textContent = K\.D1/.test(chat), '声明文本未取自 TJCompliance.D1');
+  const d1 = require(path.join(ROOT, 'assets/compliance.js')).D1;
+  assert.ok(!chat.includes(d1), 'chat.js 硬编码了 D1 副本，应改用 TJCompliance.D1（防口径漂移）');
 });

@@ -155,8 +155,39 @@ test('全部 21 只神兽都有 card 素材且素材在清单内', () => {
   }
 });
 
-test('下载文件名规则固定（天机阁神兽签-<id>.png）', () => {
-  assert.equal(typeof C.filename, 'function', '缺少 filename 接口');
+test('主图按 contain 适配：21 张素材原比例全部保住，且不越出版式区', () => {
+  const box = C.layout().image;
+  let stretched = 0, overflow = 0;
+  for (const sh of S.SHENSHOU) {
+    const a = ctx.TJAssets.get(sh.card);
+    const r = C.containRect(a.width, a.height, box);
+    const srcAr = a.width / a.height;
+    const outAr = r.w / r.h;
+    if (Math.abs(outAr - srcAr) / srcAr > 0.001) stretched++;
+    if (r.x < box.x - 0.5 || r.y < box.y - 0.5
+      || r.x + r.w > box.x + box.w + 0.5 || r.y + r.h > box.y + box.h + 0.5) overflow++;
+  }
+  assert.equal(stretched, 0, stretched + ' 张素材被拉伸变形（应为 contain 适配）');
+  assert.equal(overflow, 0, overflow + ' 张素材越出版式区');
+});
+
+test('containRect 退化输入不崩（尺寸为 0 时回退到整盒）', () => {
+  const box = C.layout().image;
+  const r = C.containRect(0, 0, box);
+  assert.equal(r.w, box.w);
+  assert.equal(r.h, box.h);
+  const r2 = C.containRect(null, undefined, box);
+  assert.equal(r2.w, box.w);
+});
+
+test('渲染路径确实走 containRect（不再硬拉伸）', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'assets/shenshou-card.js'), 'utf8');
+  assert.ok(/containRect\(img\.naturalWidth/.test(src), 'render 未用 naturalWidth 做 contain 适配');
+  assert.ok(!/drawImage\(img, L\.image\.x, L\.image\.y, L\.image\.w, L\.image\.h\)/.test(src),
+    'render 仍在把主图硬拉伸到版式盒');
+});
+
+test('下载文件名规则固定（天机阁神兽签-<id>.png）', () => {  assert.equal(typeof C.filename, 'function', '缺少 filename 接口');
   assert.equal(C.filename({ id: 'yingzhao' }), '天机阁神兽签-yingzhao.png');
   assert.equal(C.filename(null), '天机阁神兽签-beast.png');
   assert.equal(C.filename({}), '天机阁神兽签-beast.png');
@@ -170,8 +201,8 @@ test('签页与主站均已接入 TJCard（防止退回自绘）', () => {
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
   // 签页：引入渲染器、canvas 已是 1080×1920、绘制与下载都走 TJCard
-  assert.ok(/<script src="assets\/shenshou-card\.js"><\/script>/.test(page), '签页未引入 shenshou-card.js');
-  assert.ok(/<script src="assets\/compliance\.js"><\/script>/.test(page), '签页未引入 compliance.js');
+  assert.ok(/<script src="assets\/shenshou-card\.js(\?v=\d+)?"><\/script>/.test(page), '签页未引入 shenshou-card.js');
+  assert.ok(/<script src="assets\/compliance\.js(\?v=\d+)?"><\/script>/.test(page), '签页未引入 compliance.js');
   assert.ok(/<canvas id="cardCanvas" width="1080" height="1920">/.test(page), '签页 canvas 尺寸未改为 1080×1920');
   assert.ok(/TJCard\.render\(/.test(page), '签页未调用 TJCard.render');
   assert.ok(/TJCard\.download\(/.test(page), '签页下载未走 TJCard.download');
@@ -180,6 +211,18 @@ test('签页与主站均已接入 TJCard（防止退回自绘）', () => {
   assert.ok(!/ctx\.createRadialGradient/.test(page), '签页仍自绘卡片背景');
 
   // 主站：引入签库与渲染器（chat 面板要用）
-  assert.ok(/<script src="assets\/shenshou-data\.js" defer><\/script>/.test(home), '主站未引入 shenshou-data.js');
-  assert.ok(/<script src="assets\/shenshou-card\.js" defer><\/script>/.test(home), '主站未引入 shenshou-card.js');
+  assert.ok(/<script src="assets\/shenshou-data\.js(\?v=\d+)?" defer><\/script>/.test(home), '主站未引入 shenshou-data.js');
+  assert.ok(/<script src="assets\/shenshou-card\.js(\?v=\d+)?" defer><\/script>/.test(home), '主站未引入 shenshou-card.js');
+});
+
+test('新引入的静态资源都带版本号（防部署后用户拿到旧缓存）', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'shenshou.html'), 'utf8');
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const [name, src] of [['shenshou.html', page], ['index.html', home]]) {
+    for (const f of ['shenshou-card.js', 'shenshou-data.js', 'compliance.js']) {
+      const re = new RegExp('assets\\/' + f.replace('.', '\\.') + '\\?v=\\d+');
+      assert.ok(re.test(src), name + ' 的 ' + f + ' 引用缺少版本号 ?v=N');
+    }
+  }
+  assert.ok(/assets\/chat-card\.css\?v=\d+/.test(home), 'index.html 的 chat-card.css 引用缺少版本号');
 });
