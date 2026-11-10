@@ -131,7 +131,9 @@ test('三页面声明块未被重复注入（data-tj-compliance 标记唯一性�
   for (const f of ['index.html', 'shenshou.html', 'pay-preview.html']) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const n = (src.match(/data-tj-compliance="1"/g) || []).length;
-    assert.ok(n <= 1, f + ' 声明块标记出现 ' + n + ' 次，应至多 1 次');
+    // 必须恰好 1 个：既防重复注入，也防「整个标记消失」（标记是防重复注入的护栏，
+    // 缺失时护栏失效，而 `<= 1` 的宽松断言会让缺失也照样通过）
+    assert.equal(n, 1, f + ' 的 data-tj-compliance="1" 标记应恰好出现 1 次，实际 ' + n + ' 次');
     // 静态声明块不得同时引入 mount() 运行时注入路径
     assert.ok(!/TJCompliance\.mount\(/.test(src), f + ' 不应调用 TJCompliance.mount()');
   }

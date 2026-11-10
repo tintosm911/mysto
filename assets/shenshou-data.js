@@ -418,12 +418,15 @@
     return null;
   }
 
-  /** 稳定哈希（同一输入永远同一结果） */
+  /** 稳定哈希（同一输入永远同一结果）—— 标准 FNV-1a 32 位
+   *  必须与 shenshou-card.js 的 hash() 逐位一致；必须用 Math.imul，
+   *  float64 乘法会丢精度、结果与标准 FNV-1a 不符。
+   */
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) {
       h ^= str.charCodeAt(i);
-      h = (h * 16777619) >>> 0;
+      h = Math.imul(h, 16777619) >>> 0;
     }
     return h >>> 0;
   }

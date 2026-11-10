@@ -65,12 +65,15 @@
 
   /* ---------- 工具 ---------- */
 
-  /** FNV-1a 稳定哈希 —— 必须与 shenshou-data.js 的 hash() 逐位一致 */
+  /** FNV-1a 32 位稳定哈希 —— 必须与 shenshou-data.js 的 hash() 逐位一致
+   *  注意：必须用 Math.imul 做 32 位乘法。写成 h * 16777619 会走 float64 乘法，
+   *  乘积超过 2^53 后精度丢失，结果与标准 FNV-1a 不同（实测 "foobar" 差 2964925840）。
+   */
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) {
       h ^= str.charCodeAt(i);
-      h = (h * 16777619) >>> 0;
+      h = Math.imul(h, 16777619) >>> 0;
     }
     return h >>> 0;
   }

@@ -13,8 +13,16 @@
   // ============================================================
   // 配置
   // ============================================================
-  const CHAT_API_BASE = window.TIANJI_CHAT_API || 'https://tianji-bot.zeabur.app';
-  // 默认指向用户本机后端；部署后可改
+  // 后端地址。三种取值必须区分清楚：
+  //   undefined / null → 未配置，用默认域名（本地开发指向本机后端）
+  //   ''（空串）        → 演示模式，一个网络请求都不发（出生资料绝不出设备）
+  //   '/api' 或绝对地址 → 真后端
+  // 关键：不能写成「取值 || 默认值」—— 空串是 falsy，那样会把
+  //  「留空 = 演示模式」变成「留空 = 照样连默认域名」，进而在演示模式下把出生资料
+  //  POST 到第三方域名（spec §3.3 要求同域反代）。
+  const CHAT_API_BASE = (window.TIANJI_CHAT_API === undefined || window.TIANJI_CHAT_API === null)
+    ? 'https://tianji-bot.zeabur.app'
+    : String(window.TIANJI_CHAT_API);
 
   // ============================================================
   // DOM
@@ -359,7 +367,16 @@
     document.getElementById('tj-send').addEventListener('click', sendMessage);
     document.getElementById('tj-mic').addEventListener('click', toggleMic);
 
-    loadVoices();
+    // 演示模式（后端地址为空）下不发任何网络请求（spec §5.5）
+    if (CHAT_API_BASE) {
+      loadVoices();
+    } else {
+      const sel = document.getElementById('tj-voice-select');
+      if (sel) {
+        sel.innerHTML = '<option>演示模式无语音</option>';
+        sel.disabled = true;
+      }
+    }
     renderWelcome();
     renderHistory();
   }
@@ -407,11 +424,11 @@
   }
 
   async function loadVoices() {
+    const sel = document.getElementById('tj-voice-select');
     try {
       const r = await fetch(CHAT_API_BASE + '/api/voices');
-      if (!r.ok) return;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
-      const sel = document.getElementById('tj-voice-select');
       if (!sel) return;
       sel.innerHTML = '';
       d.voices.forEach(v => {
@@ -422,6 +439,14 @@
         sel.appendChild(opt);
       });
     } catch (e) {
+      // 演示模式 / 后端未就绪：把「加载中…」换成实情，别让用户一直等一个不会来的结果
+      if (sel) {
+        sel.innerHTML = '';
+        const opt = document.createElement('option');
+        opt.textContent = CHAT_API_BASE ? '音色不可用' : '演示模式无语音';
+        sel.appendChild(opt);
+        sel.disabled = true;
+      }
       console.warn('加载音色失败:', e);
     }
   }

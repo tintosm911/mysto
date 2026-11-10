@@ -45,6 +45,31 @@ test('hash 与 shenshou-data.js 的 hash 逐位一致', () => {
   }
 });
 
+/* 标准 FNV-1a 32 位黄金向量（独立常量，不从实现反读）。
+   期望值由 Math.imul 实现独立算出并写死在这里：
+   一旦实现退化成 float64 乘法（h * 16777619），乘积超过 2^53 后丢精度，
+   这些向量会立刻失败 —— 原来"用 C.hash 自己算期望"的自证断言抓不到这种漂移。 */
+const FNV1A_GOLDEN = [
+  ['', 2166136261],
+  ['a', 3826002220],
+  ['foobar', 3214735720],
+  ['1990-08-15我的八字', 3080099269],
+  ['天机阁', 2754193793],
+  ['x'.repeat(200), 3018110693],
+];
+
+test('hash 是标准 FNV-1a 32 位（黄金向量逐条比对）', () => {
+  for (const [s, expected] of FNV1A_GOLDEN) {
+    assert.equal(C.hash(s), expected,
+      'hash 与标准 FNV-1a 不一致: ' + JSON.stringify(s.slice(0, 20)) +
+      '（若实现用了 float64 乘法而非 Math.imul，会在此失败）');
+  }
+  // 实现层面：必须用 Math.imul 做 32 位乘法
+  const src = fs.readFileSync(path.join(ROOT, 'assets/shenshou-card.js'), 'utf8');
+  assert.ok(/Math\.imul\(h, 16777619\)/.test(src), 'hash 未使用 Math.imul，float64 乘法会丢精度');
+  assert.ok(!/h\s*=\s*\(h\s*\*\s*16777619\)/.test(src), 'hash 仍在用 float64 乘法');
+});
+
 test('版式坐标表关键字段齐全且不越界', () => {
   const L = C.layout();
   assert.equal(L.canvas.width, 1080);
@@ -80,6 +105,45 @@ test('版式含 spec §5.3 的 13 个区，声明字号 19px，主图不压住�
   assert.ok(L.foot.y + 40 <= 1920, '落款溢出画布');
 });
 
+/* spec §5.3 版式表逐行抄下来的独立常量（不从 layout() 反读）。
+   区名 → [基准 y, 字号, 颜色]；顶区一行在 spec 里含 title/subtitle 两个子区，故共 14 个子区、13 行表。
+   期望值来自 spec 表格本身，改实现不会自动改这张表 —— 坐标静默漂移会被立刻抓住。 */
+const SPEC_LAYOUT = {
+  title:    [140,  38, '#6bd0e8'],
+  subtitle: [186,  24, 'rgba(127,147,166,.9)'],
+  name:     [1115, 64, '#eaf6ff'],
+  en:       [1163, 24, '#7f93a6'],
+  motto:    [1208, 26, '#6bd0e8'],
+  badge:    [1258, 28, '#6bd0e8'],
+  verse:    [1372, 34, '#dfe8f0'],
+  yi:       [1512, 26, '#9fb3c4'],
+  stars:    [1592, 26, '#6bd0e8'],
+  verdict:  [1692, 28, '#ffe9a8'],
+  link:     [1772, 22, 'rgba(127,147,166,.85)'],
+  disc:     [1834, 19, 'rgba(127,147,166,.6)'],
+  foot:     [1880, 22, 'rgba(127,147,166,.75)'],
+};
+
+test('版式坐标/字号/颜色与 spec §5.3 逐项一致（独立常量表，防静默漂移）', () => {
+  const L = C.layout();
+  for (const [zone, [y, size, color]] of Object.entries(SPEC_LAYOUT)) {
+    assert.equal(L[zone].y, y, zone + ' 的基准 y 与 spec §5.3 不符');
+    assert.equal(L[zone].size, size, zone + ' 的字号与 spec §5.3 不符');
+    assert.equal(L[zone].color, color, zone + ' 的颜色与 spec §5.3 不符');
+  }
+  // 主图与徽章的框位（spec 表：主图 x=300 宽480高780；签号 130×54 圆角 10）
+  assert.equal(L.image.x, 300, '主图 x 与 spec §5.3 不符');
+  assert.equal(L.image.w, 480, '主图宽与 spec §5.3 不符');
+  assert.equal(L.image.h, 780, '主图高与 spec §5.3 不符');
+  assert.equal(L.badge.w, 130, '签号徽章宽与 spec §5.3 不符');
+  assert.equal(L.badge.h, 54, '签号徽章高与 spec §5.3 不符');
+  assert.equal(L.badge.r, 10, '签号徽章圆角与 spec §5.3 不符');
+  assert.equal(L.badge.textColor, '#08131f', '签号徽章字色与 spec §5.3 不符');
+  // 签诗两句：y=1372，行距 62 → 第二句落在 1434（spec 表「签诗 1372 / 1434」）
+  assert.equal(L.verse.gap, 62, '签诗行距与 spec §5.3 不符');
+  assert.equal(L.verse.y + L.verse.gap, 1434, '签诗第二句基线与 spec §5.3 不符');
+});
+
 test('layout() 返回深拷贝，外部改写不污染基准版式', () => {
   const a = C.layout();
   a.name.y = 42;
@@ -112,10 +176,11 @@ test('pickFor 默认使用签库 21 只神兽，且按 spec §5.6 的 SHENSHOU �
   assert.ok(sh, '未取到神兽');
   assert.equal(typeof sh.card, 'string');
   assert.ok(S.byId(sh.id), '取到不存在的神兽 ' + sh.id);
-  // spec §5.6：sh = SHENSHOU[hash(seed) % 21]，用原序而非 codex() 的品级排序
-  const seed = 'tianji1990-08-15我想算八字';
-  assert.equal(sh.id, S.SHENSHOU[C.hash(seed) % S.SHENSHOU.length].id,
-    '映射未走 spec §5.6 的 SHENSHOU 原序');
+  // spec §5.6：sh = SHENSHOU[hash(seed) % 21]，用原序而非 codex() 的品级排序。
+  // 期望值写成独立常量（标准 FNV-1a 的 hash = 2210646886，% 21 = 7），
+  // 不用 C.hash 自己算 —— 否则算法漂移时测试会跟着一起绿。
+  assert.equal(sh.id, 'jiaoren', '映射与 spec §5.6 的黄金结果不符（SHENSHOU 原序第 7 只）');
+  assert.equal(sh.id, S.SHENSHOU[7].id, '映射未走 spec §5.6 的 SHENSHOU 原序');
 });
 
 test('defaultLink 为 https 绝对地址且与 DEFAULT_LINK 一致', () => {

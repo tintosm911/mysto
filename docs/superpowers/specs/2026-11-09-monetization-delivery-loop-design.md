@@ -281,7 +281,9 @@ A 类零命中。B 类的现有命中全部落在允许位置：
 - 签卡渲染器在底部固定位置绘制 D1 短版（**字号 19px、颜色降透明度，不抢主体** —— 与 §5.3 版式表「声明」行一致）
 - 新增 `terms.html`（服务条款 + 退款政策 + 隐私说明），从支付页与页脚可达
 
-> **2026-11-09 Task 3 实施期修订 · 落位方式**：`index.html` / `shenshou.html` / `pay-preview.html` 三页的页脚与支付弹窗声明采用**静态硬编码**，不调用 `TJCompliance.mount()`（避免运行时注入与静态文案双源漂移）；三条声明由 `tests/compliance.test.mjs` 逐字比对，防漂移。三页各带 `data-tj-compliance="1"` 标记防重复注入，单测断言该标记至多出现 1 次。
+> **2026-11-09 Task 3 实施期修订 · 落位方式**：`index.html` / `shenshou.html` / `pay-preview.html` 三页的页脚与支付弹窗声明采用**静态硬编码**，不调用 `TJCompliance.mount()`（避免运行时注入与静态文案双源漂移）；三条声明由 `tests/compliance.test.mjs` 逐字比对，防漂移。三页各带 `data-tj-compliance="1"` 标记防重复注入，单测断言该标记**恰好出现 1 次**（`=== 1`，既防重复也防缺失）。
+>
+> **2026-11-10 独立评审修订**：原断言写作「至多 1 次」（`<= 1`），标记整个缺失时门禁照样全绿 —— 护栏形同虚设。已改为 `=== 1`，并给三页补上标记（`index.html` 的 `<footer class="footer">`、`shenshou.html` 的 `<footer class="tj-compliance-foot">`、`pay-preview.html` 的 `<div class="pay-legal">`）。
 >
 > **另一处与原计划不同的实现事实**：`shenshou.html`（冷蓝青分支）与 `pay-preview.html` **都是自带 `<style>` 块的独立页，不加载 `assets/styles.css`**。因此 `.tj-compliance-foot` / `.pay-legal` 的样式必须**分别就地写入两页自身的 style 块**（且两页的 CSS 变量命名与主站不同：签页是 `--dim/--gold/--ice`，支付页是 `--ink-3/--gold-1`），只写 `styles.css` 会让这两页的声明块完全裸奔（无字号、无色、无间距）。主站 `index.html` 加载 `styles.css`，其 `.footer-link` / `.tj-compliance` / `.pay-legal` 规则仍统一放在 `styles.css` 里备用。
 
@@ -334,7 +336,7 @@ TJCard.layout()           -> Object                 // 1080 基准版式坐标�
 TJCard.pickFor(seed, list)-> Object|null            // 确定性映射神兽
 TJCard.artOf(sh)          -> string                 // 素材地址（bgCard 优先，见 §5.7）
 TJCard.defaultLink()      -> string
-TJCard.hash(str)          -> number                 // FNV-1a，与 shenshou-data.js 一致
+TJCard.hash(str)          -> number                 // 标准 FNV-1a 32 位（Math.imul），与 shenshou-data.js 一致
 TJCard.DEFAULT_LINK       -> string
 TJCard.D1_SHORT           -> string                 // 签卡内声明短版
 ```
@@ -388,7 +390,16 @@ TJCard.D1_SHORT           -> string                 // 签卡内声明短版
 2. → `TJCard.render()` → 弹层预览（复用签页 `.sheet` 遮罩样式，抽成 `assets/chat-card.css` 共用）
 3. → 「保存图片」调 `TJCard.download()`
 
-**演示模式兼容**：`window.TIANJI_CHAT_API` 为空时，chat 返回固定文案 —— 签卡仍可生成（签卡内容全部来自签库，不依赖后端），保证演示态功能完整。
+**演示模式兼容**：`window.TIANJI_CHAT_API` **为空串**时，chat 返回固定文案 —— 签卡仍可生成（签卡内容全部来自签库，不依赖后端），保证演示态功能完整。
+
+> **2026-11-10 独立评审修订 · 三种取值的语义必须区分**：
+> | `window.TIANJI_CHAT_API` | 语义 | 网络行为 |
+> |---|---|---|
+> | `undefined` / `null`（未设置） | 回退默认域名 | 尝试连默认后端 |
+> | `''`（空串） | **演示模式** | **一个请求都不发** |
+> | `'/api'` 或绝对地址 | 真后端 | 正常请求 |
+>
+> 原文只写了「为空时」，实现曾写成「取值 \|\| 默认值」—— 空串是 falsy，会被回退成默认域名，于是「留空 = 演示模式 = 不联网」实际不成立，chat 仍会先打 `/api/health`，并可能在真后端分支把出生资料 POST 到**第三方域名**（违反 §3.3 的同域反代要求）。已改为显式判断 `undefined` / `null`，并由 `tests/review-fixes.test.mjs` 在沙箱里对四种取值逐一求值锁定行为。
 
 ### 5.6 神兽映射规则
 
@@ -621,3 +632,5 @@ CREATE TABLE IF NOT EXISTS daily_quota (
 | 2026-11-09 | Task 3 落位期修订：① §4.1 D1 补入「心理」与「不替代专业心理咨询与危机干预支持」（对齐 MysticX.AI 已过审条款的六项结构），`D1_SHORT` 同步补「心理」；② §4.5 补记「三页静态硬编码、不调用 mount()」的落位方式；③ §4.5 补记 `shenshou.html` / `pay-preview.html` 不加载 `styles.css`、样式须就地写入两页自有 style 块这一实现事实 |
 | 2026-11-09 | Task 4 落位期修订：① §5.2 的 `render / dataURL / download` 由同步改为 **Promise**（主图须等 `Image.onload`）；② §5.2 补 `opts.image` / `opts.disclaimerText` 两个可选项与 `layout / pickFor / artOf / hash / D1_SHORT` 接口；③ §5.2 补记「渲染器不依赖 DOM 结构与全局应用状态，TJAssets / TJCompliance 为可选依赖」；④ `artOf()` 由签页内联上移至渲染器，保证 §5.8 的签页 / chat 像素级一致；⑤ §5.6 的 `SHENSHOU[hash(seed) % 21]` 落实为 `TJShenshou.SHENSHOU` **原序**（不是 `codex()` 的品级排序，否则同一 seed 会落到另一只），单测已钉死 |
 | 2026-11-09 | Task 7 修订：① §5.3 主图区改为 **contain 摆放**（21 张素材原比例与 480×780 版式盒偏差 8.7%~27.9%，硬拉伸会让每张都变形；区坐标不变，比例保住，单测用清单真实尺寸逐张校验）；② §5.6 的 seed 公式落实为「用户提问前 20 字 → 先截断再去标点」（`normalize(msg.slice(0, 20))`），显式传本轮用户输入而非 bot 回复；③ §5.5 补记 chat 工具栏含「本次卦象 · 神兽名 · 签题」提示行 |
+| 2026-11-10 | **独立评审修复轮（5 Major + 2 Minor，Blocker=0）**：① §5.5 演示模式语义三态化（空串 ≠ 未设置），修掉「留空仍连默认域名、出生资料可能外发第三方域」；② §5.2 的 `hash` 改为**标准 FNV-1a 32 位**（`Math.imul`，原 float64 乘法超 2^53 丢精度，实测 "foobar" 差 2964925840，与标准 FNV-1a 不符），`shenshou-card.js` 与 `shenshou-data.js` 同步改，单测改用**独立黄金向量**替代自证断言；③ §5.3 版式新增**独立常量表**（14 子区的 y / 字号 / 颜色逐项比对），不再只断言 y 递增；④ §4.5 的 `data-tj-compliance` 断言由 `<= 1` 改 `=== 1` 并给三页补标记；⑤ 新增 `privacy.html`（八节）与 `tests/privacy.test.mjs`（声明 ↔ 前端代码 + 后端 schema/config 交叉核对）；⑥ terms.html 退款条款由空头「客服渠道」改为真实邮箱 `support@mysto.fun`，并从账号数据清单删除从未写入的「昵称」；⑦ 后端 `/api/tts` 语音文件改为响应后即删除（`BackgroundTask` + `tts_store.py`），不再长期滞留服务器磁盘 |
+| 2026-11-10 | **后端仓库加固**：`tianji-bot/.env.example` 与 `DEPLOY.md` 中误提交的真实 SiliconFlow 密钥已移除（仓库为 public，密钥曾公开 → 需在控制台轮换）；新增 `scripts/check-secrets.mjs` 密钥扫描与 `scripts/check_claims.py` 声明核对门禁；修正 `LLM_PROVIDER` 缺失（`.env`/`render.yaml` 把 SiliconFlow 密钥存在 `DEEPSEEK_*` 下，而 provider 默认走 siliconflow 分支取空值 → `/api/health` 报 `api_key_configured=false`，AI 对话上线即不可用），统一改用 `SILICONFLOW_*` 变量组 |
