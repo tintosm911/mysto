@@ -3,7 +3,6 @@ import os
 import json
 import asyncio
 import logging
-import tempfile
 import uuid
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -12,11 +11,13 @@ import edge_tts
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
 from config import config
 from agent import chat
 from db.database import init_db
+import tts_store
 from pay.auth import get_current_user, is_member, set_token_cookie
 from pay import orders as order_mgr
 from pay.products import PRODUCTS, get_product_list
@@ -46,11 +47,18 @@ app.add_middleware(
 )
 
 
+TTS_TMP_DIR = tts_store.TTS_TMP_DIR
+_remove_quietly = tts_store.remove_quietly
+cleanup_tts_files = tts_store.cleanup_tts_files
+
+
 @app.on_event("startup")
 async def startup_event():
     init_db()
     logger.info("✅ DB initialized")
-
+    n = cleanup_tts_files()
+    if n:
+        logger.info(f"🧹 清理 TTS 临时文件 {n} 个")
 
 # ============================================================
 # 数据模型
@@ -154,15 +162,20 @@ async def api_tts(req: TTSRequest, request: Request, user: dict = Depends(get_cu
     if not req.text or not req.text.strip():
         raise HTTPException(400, "text 不能为空")
     voice = req.voice or config.EDGE_TTS_VOICE
-    out_dir = os.path.join(tempfile.gettempdir(), "tianji-tts")
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, f"{uuid.uuid4().hex}.mp3")
+    out_path = tts_store.new_tts_path()
     try:
         communicate = edge_tts.Communicate(req.text, voice)
         await communicate.save(out_path)
     except Exception as e:
+        tts_store.remove_quietly(out_path)
         raise HTTPException(500, f"TTS 失败: {e}")
-    response = FileResponse(out_path, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+    # 语音文件只用于本次响应：发出后立即删除，避免对话派生音频长期留在服务器磁盘上
+    response = FileResponse(
+        out_path,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "no-store"},
+        background=BackgroundTask(tts_store.remove_quietly, out_path),
+    )
     if hasattr(request.state, "new_token"):
         set_token_cookie(response, request.state.new_token)
     return response
