@@ -86,7 +86,7 @@ git push -u origin main
    - Health Check: `/api/health`
 5. 在 **Environment Variables** 区填：
    ```
-   DEEPSEEK_API_KEY = sk-tjktsqsktkbpimzfblqoinijfkfktdtkfqirmjtnnrprpitb
+   SILICONFLOW_API_KEY = <你的 SILICONFLOW_API_KEY>
    ```
    （其他变量 `render.yaml` 里已配好默认值，不用改）
 6. 点 **Apply** → 等 3-5 分钟构建完成
