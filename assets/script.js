@@ -1637,47 +1637,88 @@ ${body}
     `;
   });
 
-  /* ----- 15. 称骨算命 ----- */
+  /* ----- 15. 称骨算命（袁天罡古法 · 真实骨重表） ----- */
+  const CHENGGU_DZ = '子丑寅卯辰巳午未申酉戌亥';
+  let chengguLibPromise = null;
+  /** 称骨四表 + 男 52 / 女 51 首歌诀按需载入（116KB，不进首屏） */
+  function loadChengGuLib() {
+    if (window.ChengGu) return Promise.resolve(window.ChengGu);
+    if (!chengguLibPromise) {
+      chengguLibPromise = new Promise((resolve, reject) => {
+        const tag = document.createElement('script');
+        tag.src = 'assets/data/chenggu.js?v=1';
+        tag.onload = () => (window.ChengGu ? resolve(window.ChengGu) : reject(new Error('称骨歌诀表未载入')));
+        tag.onerror = () => reject(new Error('称骨歌诀表加载失败'));
+        document.body.appendChild(tag);
+      });
+    }
+    return chengguLibPromise;
+  }
   const chengguSubmit = document.getElementById('chengguSubmit');
   if (chengguSubmit) chengguSubmit.addEventListener('click', () => {
     const fd = new FormData(document.getElementById('chengguForm'));
     const a = readFormWithFd(fd);
-    const b = window.TJMystic.bazi.buildBazi(a.year, a.month, a.day, a.hour, a.gender);
-    // 简化算法：根据年干、月支、日干、时支生成权重
-    const TG_W = {'甲':1.2,'乙':1.1,'丙':1.5,'丁':1.4,'戊':1.6,'己':1.5,'庚':1.8,'辛':1.7,'壬':1.3,'癸':1.2};
-    const DZ_W = {'子':1.2,'丑':1.0,'寅':1.4,'卯':1.3,'辰':1.5,'巳':1.6,'午':1.8,'未':1.4,'申':1.5,'酉':1.4,'戌':1.2,'亥':1.1};
-    const w = (TG_W[b.四柱.年柱[0]]||1) + (DZ_W[b.四柱.月柱[1]]||1) + (TG_W[b.四柱.日柱[0]]||1) + (DZ_W[b.四柱.时柱[1]]||1);
-    // 骨重统一以「两」为唯一基数：w 两 → 整两 + 余钱（钱 = 小数部分 × 10），避免两/钱两套基数打架
-    const liang = Math.floor(w);
-    const qian = Math.round((w - liang) * 10);
-    const boneQian = liang * 10 + qian;   // 总钱数，歌诀按「钱」查
-    // 51+52 首歌诀的简化版（每两钱一诀）
-    const songMap = {
-      0: '终身行乞孤苦之命', 1: '早年行末在命劳', 2: '六亲相属无情', 3: '作事劳碌', 4: '得善指教', 5: '有福有德', 6: '聪明智慧', 7: '婚姻美满', 8: '阴阳和合', 9: '福寿绵长',
-      10: '一生清贵', 11: '婚姻不睦', 12: '奔波劳碌', 13: '为人近贵', 14: '多学少成', 15: '大吉', 16: '中吉', 17: '小吉', 18: '平常', 19: '小凶',
-      20: '中吉', 21: '大吉', 22: '中吉', 23: '大吉之命', 24: '聪明', 25: '有福', 26: '有财', 27: '大富', 28: '大贵', 29: '大吉',
-      30: '平和', 31: '聪明', 32: '大贵', 33: '大吉', 34: '一生近贵', 35: '荣华', 36: '大吉', 37: '平和', 38: '大吉', 39: '大富',
-      40: '大吉', 41: '大富', 42: '平和', 43: '平和', 44: '大吉', 45: '大富', 46: '大吉', 47: '大富', 48: '大吉', 49: '大富',
-      50: '大吉'
-    };
-    // 51 首歌诀按「钱」查：1 钱 → songMap[0] … 51 钱 → songMap[50]；超出收录范围不硬凑
-    const song = (boneQian >= 1 && boneQian <= 51) ? (songMap[boneQian - 1] || '') : '';
-    document.getElementById('chengguResult').innerHTML = `
-      <div class="match-score">
-        <div class="match-score-num">${liang} 两 ${qian} 钱</div>
-        <div class="match-score-label">骨 重</div>
-        <div class="match-score-eval">袁 天 罡 称 骨 · 评 判</div>
-        <div class="match-score-desc">${song || '本 站 收 录 范 围 内 无 对 应 歌 诀'}</div>
-      </div>
-      <div class="bazi-block">
-        <div class="bazi-block-title">计 算 过 程</div>
-        <p style="line-height: 2; font-size: 13px; color: var(--ink-1);">
-          年 柱 <b>${b.四柱.年柱}</b>（权重 ${(TG_W[b.四柱.年柱[0]]||1).toFixed(1)}）+ 月 柱 <b>${b.四柱.月柱}</b>（${(DZ_W[b.四柱.月柱[1]]||1).toFixed(1)}）+ 日 柱 <b>${b.四柱.日柱}</b>（${(TG_W[b.四柱.日柱[0]]||1).toFixed(1)}）+ 时 柱 <b>${b.四柱.时柱}</b>（${(DZ_W[b.四柱.时柱[1]]||1).toFixed(1)}）
-          = <b style="color: var(--gold-2);">${w.toFixed(2)}</b> 两 = <b style="color: var(--gold-2);">${liang} 两 ${qian} 钱</b>（简 化 权 重 算 法）
-        </p>
-        <p style="font-size: 11px; color: var(--ink-3); margin-top: 12px;">※ 简 化 算 法 · 歌 诀 依 骨 重 钱 数 查 袁 天 罡 51 首（1 钱 — 51 钱）· 此 骨 重 ${boneQian} 钱${song ? '' : ' 未 在 收 录 范 围 内，故 不 妄 断'} · 精 确 骨 重 请 参 考 古 籍 完 整 表</p>
-      </div>
-    `;
+    const box = document.getElementById('chengguResult');
+    const say = (html) => { box.innerHTML = html; };
+    if (![a.year, a.month, a.day, a.hour].every(Number.isFinite)
+        || a.month < 1 || a.month > 12 || a.day < 1 || a.day > 31 || a.hour < 0 || a.hour > 23) {
+      say('<div class="pan-empty">请 输 入 有 效 的 年 / 月 / 日 / 时（时 0-23）</div>');
+      return;
+    }
+    say('<div class="pan-empty">正 在 加 载 称 骨 歌 诀…</div>');
+    loadChengGuLib().then((CG) => {
+      // 农历年月日（称骨以农历为准）
+      const l = window.TJMystic.lunar.solarToLunar(a.year, a.month, a.day);
+      // 时辰序：复用八字引擎排出的时柱地支（0 = 子），不另造一套
+      const b = window.TJMystic.bazi.buildBazi(a.year, a.month, a.day, a.hour, a.gender);
+      const shichenIdx = CHENGGU_DZ.indexOf(b.四柱.时柱[1]);
+      // 年柱：农历年干支在六十甲子中的序数（1-based，1 = 甲子）
+      const ganzhiIdx = ((l.year - 4) % 60 + 60) % 60 + 1;
+      const r = CG.chenggu(ganzhiIdx, l.month, l.day, shichenIdx, a.gender === 1 ? 'man' : 'woman');
+      const p = r.parts;
+      say(`
+        <div class="match-score">
+          <div class="match-score-num">${r.liang} 两 ${r.qian} 钱</div>
+          <div class="match-score-label">骨 重</div>
+          <div class="match-score-eval">袁 天 罡 称 骨 法</div>
+          <div class="match-score-desc">${r.key}</div>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">歌 诀</div>
+          <p style="line-height: 2.1; font-size: 14px; color: var(--gold-1); letter-spacing: 0.04em;">${r.poem || '本 站 收 录 范 围 内 无 对 应 歌 诀'}</p>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">详 解</div>
+          <p style="line-height: 1.95; font-size: 12px; color: var(--ink-2); white-space: normal;">${r.detail || '—'}</p>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">计 算 过 程</div>
+          <p style="line-height: 2; font-size: 13px; color: var(--ink-1);">
+            公 历 ${a.year}-${String(a.month).padStart(2, '0')}-${String(a.day).padStart(2, '0')} ${String(a.hour).padStart(2, '0')} 时
+            → 农 历 <b>${l.ganzhi}</b> 年${l.leap ? '（闰）' : ''}<b>${l.month}</b> 月<b>${l.day}</b> 日 <b>${CHENGGU_DZ[shichenIdx]}</b> 时
+          </p>
+          <p style="line-height: 2; font-size: 13px; color: var(--ink-1);">
+            年 重 <b>${p.year}</b> 钱（${l.ganzhi} · 六十甲子第 ${ganzhiIdx} 位）
+            + 月 重 <b>${p.month}</b> 钱
+            + 日 重 <b>${p.day}</b> 钱
+            + 时 重 <b>${p.hour}</b> 钱
+            = <b style="color: var(--gold-2);">${r.total}</b> 钱
+            = <b style="color: var(--gold-2);">${r.liang} 两 ${r.qian} 钱</b>
+          </p>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">口 径 说 明</div>
+          <p style="font-size: 11px; color: var(--ink-3); line-height: 1.9;">
+            ※ 月 / 日 / 时 一 律 取 农 历；年 柱 按 农 历 年 干 支 在 六 十 甲 子 中 的 序 数 查 年 重 表。
+            闰 月 按 同 名 月 计。时 辰 按 所 填 时 刻 直 接 取 用，未 做 真 太 阳 时 校 正。
+            男 / 女 分 歌 诀，两 性 之 间 不 互 相 折 算。
+            骨 重 是 象 征 性 计 量，与 体 重、健 康、个 人 遭 遇 无 关，仅 作 民 俗 文 化 参 考。
+          </p>
+        </div>
+      `);
+    }).catch(() => {
+      say('<div class="pan-empty">称 骨 歌 诀 表 暂 未 载 入，请 刷 新 页 面 重 试</div>');
+    });
   });
 
   /* ----- 16. 达摩一掌经 ----- */

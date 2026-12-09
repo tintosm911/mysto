@@ -226,11 +226,48 @@ var POEMS = { man: {
         "七两一钱":	"命格：女强人命<br/>格局：中上<br/>福气指数：85%（满分为95%）<br/>寿元：85岁以上<br/>财运：财运旺<br/>适婚年龄：25—28岁左右<br/>综合解析<br/>命主一生运势推来财运贵人运都很好，无论做任何事情，几乎都是一帆风顺，乘风破浪，就算遇到什么困难也能够及时化险为夷。命主生平可谓是衣食无忧，而且在事业上也是顺风顺水，名利双收。不过，此命格的女性朋友，在事业上属于女强人，但是对待感情比较内敛冷漠。因此，建议此命格的女性朋友，在事业稳定，自身个性也沉稳之后再考虑婚姻大事为佳。",
         } };
 var DIGIT=['零','一','二','三','四','五','六','七','八','九'];
-function chenggu(ganzhiIndex, lunarMonth, lunarDay, shichen){
-  var zong = CHENGGU_YEAR[ganzhiIndex-1] + CHENGGU_MONTH[lunarMonth-1] + CHENGGU_DAY[lunarDay-1] + CHENGGU_HOUR[shichen];
+/* 性别：'man' / 'woman'。优先用显式入参，其次用全局 __CENGENDER，都没有则按 'man'。
+   （原实现直接 POEMS[global.__CENGENDER][key]，而 __CENGENDER 从未被赋值 → TypeError。） */
+function normalizeGender(g){
+  if (g === 'woman' || g === '女' || g === 0 || g === false) return 'woman';
+  return 'man';
+}
+/**
+ * 袁天罡称骨：年 / 月 / 日 / 时四表骨重相加（单位：钱），得总骨重，再查歌诀。
+ * @param ganzhiIndex 农历年干支在六十甲子中的序数（1-based，1 = 甲子）
+ * @param lunarMonth   农历月（1-12）
+ * @param lunarDay     农历日（1-30）
+ * @param shichen      时辰序（0-11，0 = 子）
+ * @param gender       'man' | 'woman'（可选）
+ */
+function chenggu(ganzhiIndex, lunarMonth, lunarDay, shichen, gender){
+  var g = normalizeGender(gender || global.__CENGENDER);
+  var parts = {
+    year:  CHENGGU_YEAR[ganzhiIndex-1],
+    month: CHENGGU_MONTH[lunarMonth-1],
+    day:   CHENGGU_DAY[lunarDay-1],
+    hour:  CHENGGU_HOUR[shichen]
+  };
+  var zong = parts.year + parts.month + parts.day + parts.hour;
   var liang=Math.floor(zong/10), qian=zong%10;
   var key = DIGIT[liang]+'两'+(qian>0?DIGIT[qian]+'钱':'');
-  return { liang:liang, qian:qian, key:key, poem: POEMS[global.__CENGENDER][key], detail: POEMS[(global.__CENGENDER==='man'?'manDetail':'womanDetail')][key] };
+  var poems = POEMS[g] || {};
+  var details = POEMS[(g==='man'?'manDetail':'womanDetail')] || {};
+  return {
+    liang: liang,
+    qian: qian,
+    key: key,
+    poem: poems[key] || '',
+    detail: details[key] || '',
+    parts: parts,
+    total: zong,
+    gender: g,
+    input: { ganzhiIndex: ganzhiIndex, lunarMonth: lunarMonth, lunarDay: lunarDay, shichen: shichen }
+  };
 }
-global.ChengGu = { chenggu: chenggu, POEMS: POEMS };
+global.ChengGu = {
+  chenggu: chenggu,
+  POEMS: POEMS,
+  TABLES: { year: CHENGGU_YEAR, month: CHENGGU_MONTH, day: CHENGGU_DAY, hour: CHENGGU_HOUR }
+};
 })(window);
