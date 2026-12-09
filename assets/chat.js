@@ -749,9 +749,11 @@
   }
 
   function extractSexFromText(text) {
-    if (/女|女士|姑娘/.test(text)) return 1;
-    if (/男|先生|小伙|兄/.test(text)) return 0;
-    return 0;
+    // 站内约定（index.html 命盘表单 gender select）：1 = 男，0 = 女
+    // 与 engines.js buildBazi/buildChart 的 isMan 判断同向，勿反
+    if (/男|先生|小伙|兄/.test(text)) return 1;
+    if (/女|女士|姑娘/.test(text)) return 0;
+    return 1;
   }
 
   function detectTool(text) {
@@ -761,17 +763,86 @@
     return null;
   }
 
+  // ---- 演示模式共用小工具（结论必须与站内同名模块一致） ----
+
+  // 天干五行（与 engines.js 同源）：日主五行缺失时的兜底
+  const GAN_WUXING = { '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土', '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水' };
+
+  // 81 数理吉凶（与 assets/script.js 五格模块同一张表；该表未对外导出，此处照录一份）
+  const WUGE_GRID = { 1: '大吉', 3: '大吉', 5: '大吉', 6: '大吉', 7: '吉', 8: '吉', 11: '大吉', 13: '大吉', 15: '大吉', 16: '大吉', 17: '吉', 18: '吉', 21: '大吉', 23: '大吉', 24: '大吉', 25: '吉', 29: '吉', 31: '大吉', 32: '大吉', 33: '大吉', 35: '吉', 37: '吉', 39: '吉', 41: '大吉', 45: '大吉' };
+  const WUGE_UNLUCKY = new Set([2, 4, 9, 10, 12, 14, 19, 20, 22, 26, 27, 28, 30, 34, 36, 38, 40, 42, 43, 44, 46]);
+  function wugeLuck(n) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '—';
+    const v = num < 1 ? 2 : num;
+    if (WUGE_GRID[v]) return WUGE_GRID[v];
+    if (WUGE_UNLUCKY.has(v)) return '凶';
+    return '中吉';
+  }
+
+  // 64 卦名：唯一真相源 window.HEXA.HEXAGRAMS（惰性取值，缺失时给明确文案）
+  let hexNameMap = null;
+  function getHexNameMap() {
+    if (hexNameMap) return hexNameMap;
+    const list = window.HEXA && window.HEXA.HEXAGRAMS;
+    if (!Array.isArray(list) || !list.length) return null;
+    const map = {};
+    for (const item of list) {
+      if (item && item.code && item.name) map[String(item.code)] = item.name;
+    }
+    if (!Object.keys(map).length) return null;
+    hexNameMap = map;
+    return hexNameMap;
+  }
+  // 爻象 → 卦名：lines[0] 为初爻（自下而上），code 形如 '000010'
+  function hexNameOf(lines) {
+    const map = getHexNameMap();
+    if (!map) return null;
+    const code = lines.map(l => (l && l.isYang ? '1' : '0')).join('');
+    return map[code] || null;
+  }
+
+  // 数值展示占位
+  function fmtNum(v) {
+    return (v === undefined || v === null || v === '') ? '—' : String(v);
+  }
+
   function generateDemoReply(tool, args, toolResult) {
-    // 道士风格的回复（演示用）
+    // 道士风格的回复（演示用）：任何字段异常都在这里兜住，不让演示模式抛未捕获异常
+    try {
+      return renderDemoReply(tool, args, toolResult);
+    } catch (e) {
+      return '本地推算中途出了岔子，请换种问法再来一次。';
+    }
+  }
+
+  function renderDemoReply(tool, args, toolResult) {
+    // 本地算法失败时的说明（runLocalTool 统一用 { error } 回传）
+    if (toolResult && toolResult.error) return toolResult.error;
     if (tool === 'bazi') {
-      const b = toolResult;
+      const b = toolResult || {};
+      // engines.js 的四柱在 b.四柱 下；日主是「干 支」字符串，日主五行才是单字
+      const pillars = b.四柱 || {};
+      const yearPillar = pillars['年柱'] || '—';
+      const monthPillar = pillars['月柱'] || '—';
+      const dayPillar = pillars['日柱'] || '—';
+      const hourPillar = pillars['时柱'] || '—';
+      const dayGan = (pillars['日柱'] || '').charAt(0);
+      const wx = b.日主五行 || GAN_WUXING[dayGan] || '';
+      const wxAdvice = {
+        '木': '甲乙木日主，多仁善而思虑深远，宜东方木火之地以助生气。',
+        '火': '丙丁火日主，热情明照，但忌太过燥烈，宜水以济之。',
+        '土': '戊己土日主，厚重包容，能载万物，宜金水以养。',
+        '金': '庚辛金日主，刚毅果断，宜火以炼之成器。',
+        '水': '壬癸水日主，智略灵活，宜金生之、木泄之。'
+      }[wx] || '日主一栏暂缺，来客可再报一次生辰。';
       return [
-        '嗯，容老夫看看这' + (b.year || '八字') + '的玄机。',
+        '嗯，容老夫看看这' + (yearPillar !== '—' ? yearPillar + '年' : '八字') + '的玄机。',
         '',
-        '【年柱】' + (b.年柱 || '—') + '　【月柱】' + (b.月柱 || '—'),
-        '【日柱】' + (b.日柱 || '—') + '　【时柱】' + (b.时柱 || '—'),
+        '【年柱】' + yearPillar + '　【月柱】' + monthPillar,
+        '【日柱】' + dayPillar + '　【时柱】' + hourPillar,
         '',
-        '你日主为【' + (b.日主 || '—') + '】，' + (b.日主 === '甲' || b.日主 === '乙' ? '甲乙木日主，多仁善而思虑深远，宜东方木火之地以助生气。' : b.日主 === '丙' || b.日主 === '丁' ? '丙丁火日主，热情明照，但忌太过燥烈，宜水以济之。' : b.日主 === '戊' || b.日主 === '己' ? '戊己土日主，厚重包容，能载万物，宜金水以养。' : b.日主 === '庚' || b.日主 === '辛' ? '庚辛金日主，刚毅果断，宜火以炼之成器。' : '壬癸水日主，智略灵活，宜金生之、木泄之。'),
+        '你日主为【' + (dayGan || '—') + (wx ? '（' + wx + '）' : '') + '】，' + wxAdvice,
         '',
         '「命由我作，福自己求。」八字既定，运在人为。来客可继续问老夫流年、婚姻、事业。',
       ].join('\n');
@@ -806,29 +877,41 @@
       ].join('\n');
     }
     if (tool === 'zwei') {
-      const z = toolResult;
+      const z = toolResult || {};
+      // engines.js：命宫看命宫天干+地支，主星在 z.星曜['命宫']，生年四化是对象
+      const mingStars = (z.星曜 && z.星曜['命宫']) || (z.关键宫位 && z.关键宫位['命宫']) || [];
+      const starText = Array.isArray(mingStars) && mingStars.length ? mingStars.join(' · ') : '—';
+      const sihua = z.生年四化;
+      let sihuaText = '—';
+      if (Array.isArray(sihua)) sihuaText = sihua.join('、') || '—';
+      else if (sihua && typeof sihua === 'object') {
+        sihuaText = Object.keys(sihua).map(k => k + (sihua[k] || '')).join('、') || '—';
+      }
+      const mingGz = (z.命宫天干 || '') + (z.命宫地支 || '');
       return [
         '老夫已为你排出紫微斗数：',
         '',
-        '【命宫】' + (z.命宫 || '—') + '　【五行局】' + (z.五行局 || '—'),
-        '【主星】' + (z.主星 ? z.主星.join(' · ') : '—'),
-        '【生年四化】' + (z.生年四化 ? z.生年四化.join('、') : '—'),
+        '【命宫】' + (mingGz || '—') + '　【五行局】' + (z.五行局 || '—'),
+        '【主星】' + starText,
+        '【生年四化】' + sihuaText,
         '',
         '十二宫位环布命宫四周，各有所主。来客可继续问老夫财帛、官禄、夫妻等宫。',
       ].join('\n');
     }
     if (tool === 'wuge') {
-      const w = toolResult;
+      const w = toolResult || {};
+      // kangxi.js 的 computeWuge 是扁平结构：{ tianGe, renGe, diGe, waiGe, zongGe }
+      const renLuck = wugeLuck(w.renGe);
       return [
         '老夫已为你排出五格：',
         '',
-        '【天格】' + w.天格.value + '（' + w.天格.luck + '）',
-        '【人格】' + w.人格.value + '（' + w.人格.luck + '）',
-        '【地格】' + w.地格.value + '（' + w.地格.luck + '）',
-        '【外格】' + w.外格.value + '（' + w.外格.luck + '）',
-        '【总格】' + w.总格.value + '（' + w.总格.luck + '）',
+        '【天格】' + fmtNum(w.tianGe) + '（' + wugeLuck(w.tianGe) + '）',
+        '【人格】' + fmtNum(w.renGe) + '（' + renLuck + '）',
+        '【地格】' + fmtNum(w.diGe) + '（' + wugeLuck(w.diGe) + '）',
+        '【外格】' + fmtNum(w.waiGe) + '（' + wugeLuck(w.waiGe) + '）',
+        '【总格】' + fmtNum(w.zongGe) + '（' + wugeLuck(w.zongGe) + '）',
         '',
-        '五格各有所主，' + (w.人格.luck.includes('吉') ? '人格居吉，主运多顺。' : '人格需缓行，宜谦受益。'),
+        '五格各有所主，' + (renLuck.indexOf('吉') >= 0 ? '人格居吉，主运多顺。' : '人格需缓行，宜谦受益。'),
       ].join('\n');
     }
     if (tool === 'mbti') {
@@ -844,14 +927,19 @@
       ].join('\n');
     }
     if (tool === 'vedic') {
-      const v = toolResult;
+      const v = toolResult || {};
+      // vedic.js 的 calc 返回 { nak: [英文名, 中文意象, 主宰], nak_idx, tithi, sun }
+      const nak = Array.isArray(v.nak) ? v.nak : [];
       return [
         '老夫已按吠陀之法查得你的月宿：',
         '',
-        '【星宿】' + v.nakshatra,
-        '【守护】' + v.ruler,
+        '【星宿】' + (nak[0] || '—') + (nak[1] ? '（' + nak[1] + '）' : ''),
+        '【主宰】' + (nak[2] || '—'),
+        '【宿序】第 ' + fmtNum(v.nak_idx) + ' / 27 宿',
+        '【太阴日宿】' + (v.tithi || '—'),
+        '【太阳星座】' + (v.sun || '—'),
         '',
-        v.meaning,
+        '月宿与太阴日按传统日程日数近似推算，非真实星象实测，仅供文化参考。',
       ].join('\n');
     }
     return '此缘未到，老夫暂不能解。请换个问法，或说出姓名、生辰。';
@@ -863,9 +951,15 @@
       const b = extractBirthFromText(text);
       if (!b) return null;
       const h = extractHourFromText(text);
+      const s = extractSexFromText(text);
       try {
-        return window.TJMystic.bazi.buildBazi(b.year, b.month, b.day, h, 0);
-      } catch (e) { return null; }
+        if (!window.TJMystic || !window.TJMystic.bazi || !window.TJMystic.bazi.buildBazi) {
+          return { error: '本地八字算法未加载，来客可稍后再试。' };
+        }
+        return window.TJMystic.bazi.buildBazi(b.year, b.month, b.day, h, s);
+      } catch (e) {
+        return { error: '本地八字推算出了岔子，请稍后再试。' };
+      }
     }
     if (tool === 'zwei') {
       const b = extractBirthFromText(text);
@@ -873,8 +967,13 @@
       const h = extractHourFromText(text);
       const s = extractSexFromText(text);
       try {
+        if (!window.TJMystic || !window.TJMystic.zwei || !window.TJMystic.zwei.buildChart) {
+          return { error: '本地紫微算法未加载，来客可稍后再试。' };
+        }
         return window.TJMystic.zwei.buildChart(b.year, b.month, b.day, h, s);
-      } catch (e) { return null; }
+      } catch (e) {
+        return { error: '本地紫微排盘出了岔子，请稍后再试。' };
+      }
     }
     if (tool === 'dream') {
       if (!window.DREAMS) return null;
@@ -888,37 +987,20 @@
       return { matched, count: matched.length };
     }
     if (tool === 'yaogua') {
-      // 用 Python 版简化算法（前端没有六爻算法）
+      // 与站内六爻同一套：三钱成爻，v=0 老阴(动) / 1 少阴 / 2 少阳 / 3 老阳(动)
+      // （对应 assets/script.js 的 valMap { 0:6, 1:8, 2:7, 3:9 }）
       const yao = () => Math.floor(Math.random() * 4);
       const lines = [];
       for (let i = 0; i < 6; i++) {
         const v = yao();
-        lines.push({ v, isYang: v === 1 || v === 3, changes: v === 0 || v === 3 });
+        lines.push({ v, isYang: v === 2 || v === 3, changes: v === 0 || v === 3 });
       }
-      // 64 卦简表
-      const HEX64 = [
-        '坤为地','山地剥','水地比','风地观','雷地豫','火地晋','泽地萃','天地否',
-        '地山谦','艮为山','水山蹇','风山渐','雷山小过','火山旅','泽山咸','天山遁',
-        '地水师','山水蒙','坎为水','风水涣','雷水解','火水未济','泽水困','天水讼',
-        '地雷复','山雷颐','水雷屯','风雷益','雷雷震','火雷噬嗑','泽雷随','天雷无妄',
-        '地风升','山风蛊','水风井','风风巽','雷风恒','火风鼎','泽风大过','天风姤',
-        '地火明夷','山火贲','水火既济','风火家人','雷火丰','火火离','泽火革','天火同人',
-        '地泽临','山泽损','水泽节','风泽中孚','雷泽归妹','火泽睽','泽泽兑','天泽履',
-        '地天泰','山天大畜','水天需','风天小畜','雷天大壮','火天大有','泽天夬','天天乾',
-      ];
-      let mainBin = 0;
-      for (let i = 0; i < 6; i++) {
-        if (lines[5 - i].isYang) mainBin |= (1 << i);
-      }
-      const mainHex = HEX64[mainBin];
+      // 卦名取自唯一真相源 window.HEXA.HEXAGRAMS（缺失时给明确文案，不静默出错）
+      const mainHex = hexNameOf(lines) || '卦名待补（卦象数据未加载）';
       let changedHex = '无变卦';
       if (lines.some(l => l.changes)) {
-        let changedBin = 0;
-        for (let i = 0; i < 6; i++) {
-          const isYang = lines[5 - i].changes ? !lines[5 - i].isYang : lines[5 - i].isYang;
-          if (isYang) changedBin |= (1 << i);
-        }
-        changedHex = HEX64[changedBin];
+        const changedLines = lines.map(l => (l.changes ? { isYang: !l.isYang } : l));
+        changedHex = hexNameOf(changedLines) || '卦名待补（卦象数据未加载）';
       }
       return { lines, main_hex: mainHex, changed_hex: changedHex, summary: '本卦【' + mainHex + '】→ 变卦【' + changedHex + '】' };
     }
@@ -934,8 +1016,14 @@
       }
       if (!surname || !given) return null;
       try {
+        if (typeof window.computeWuge !== 'function') {
+          return { error: '本地五格算法未加载，来客可稍后再试。' };
+        }
+        // kangxi.js：扁平结构 { tianGe, renGe, diGe, waiGe, zongGe }
         return window.computeWuge(surname, given);
-      } catch (e) { return null; }
+      } catch (e) {
+        return { error: '本地五格推算出了岔子，请稍后再试。' };
+      }
     }
     if (tool === 'mbti') {
       const m = text.match(/\b([IE][NS][TF][JP])\b/i);
@@ -966,9 +1054,18 @@
     if (tool === 'vedic') {
       const b = extractBirthFromText(text);
       if (!b) return null;
-      const NAK = ['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanistha','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
-      const idx = (b.year + b.month * 31 + b.day) % 27;
-      return { nakshatra: NAK[idx], ruler: '见原文', meaning: '吠陀星宿映射潜意识倾向与生命功课' };
+      // 与站内吠陀模块同一套：window.VEDIC.calc('YYYY-MM-DD')
+      if (!window.VEDIC || typeof window.VEDIC.calc !== 'function') {
+        return { error: '吠陀数据未加载，来客可稍后再试。' };
+      }
+      try {
+        const birth = b.year + '-' + String(b.month).padStart(2, '0') + '-' + String(b.day).padStart(2, '0');
+        const r = window.VEDIC.calc(birth);
+        if (!r || !r.nak) return { error: '吠陀数据未加载，来客可稍后再试。' };
+        return { nak: r.nak, nak_idx: r.nak_idx, tithi: r.tithi, tithi_idx: r.tithi_idx, sun: r.sun };
+      } catch (e) {
+        return { error: '吠陀推算出了岔子，请稍后再试。' };
+      }
     }
     return null;
   }
