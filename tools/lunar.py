@@ -34,7 +34,8 @@ LUNAR_INFO = [
     0x0d520,
 ]
 
-BASE_JD = 2415021
+# 农历基准日：1900-01-31 = 庚子年正月初一（JDN 2415051，标准 calendar.js 约定）
+BASE_JD = 2415051
 DIZHI_ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪']
 TIANGAN_L = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']
 DIZHI_L = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
@@ -112,26 +113,21 @@ def solar_to_lunar(year: int, month: int, day: int) -> Dict[str, object]:
         offset -= lunar_year_days(l_year)
         l_year += 1
     leap = leap_month(l_year)
+    # 展开本农历年的月份序列：正月…十二月，同名月之后紧跟闰月
+    # （例：2023 年为 正月、二月、闰二月、三月…；闰月必须排在同名月之后）
+    months = []
+    for m in range(1, 13):
+        months.append((m, False, lunar_month_days(l_year, m)))
+        if leap != 0 and m == leap:
+            months.append((m, True, leap_days(l_year)))
     l_month = 1
     is_leap = False
-    for m in range(1, 13):
-        days = lunar_month_days(l_year, m)
-        if m == leap and leap != 0:
-            ld = leap_days(l_year)
-            if offset < ld:
-                is_leap = True
-                break
-            offset -= ld
-            l_month = m
-            days = lunar_month_days(l_year, m)
-            if offset < days:
-                break
-            offset -= days
-        else:
-            if offset < days:
-                break
-            offset -= days
-            l_month += 1
+    for mm, ml, mdays in months:
+        if offset < mdays:
+            l_month = mm
+            is_leap = ml
+            break
+        offset -= mdays
     l_day = offset + 1
     ganzhi = gan_zhi_of(l_year)
     zodiac = DIZHI_ZODIAC[((l_year - 4) % 12 + 12) % 12]

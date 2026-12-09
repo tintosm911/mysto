@@ -69,10 +69,14 @@ def _js_to_fixed(value: float, digits: int) -> str:
 
 
 def get_ganzhi_for_date(year: int, month: int, day: int):
-    """按日偏移换算日干支。对应 JS `getGanzhiForDate`（基准 2026-01-01）。"""
+    """按日偏移换算日干支。对应 JS `getGanzhiForDate`（基准 2026-01-01 = 乙亥）。
+
+    日干支标准式为 (JDN + 49) mod 60（锚点：1949-10-01 甲子、2000-01-01 戊午）。
+    基准日支序取 11（亥）；原实现误取 3（卯），使日支恒偏 4 位。
+    """
     delta = (date(year, month, day) - date(2026, 1, 1)).days
     tg_idx = (1 + delta) % 10
-    dz_idx = (3 + delta) % 12
+    dz_idx = (11 + delta) % 12
     return TIANGAN[tg_idx], DIZHI[dz_idx], tg_idx, dz_idx
 
 
@@ -152,7 +156,9 @@ def build_bazi(year: int, month: int, day: int, hour: int, gender: int = 1,
     day_tg, day_dz, _, _ = get_ganzhi_for_date(year, month, day)
     monthly_gans = get_month_gan(year_tg)
     month_dz_idx = (month + 1) % 12
-    month_tg = monthly_gans[month_dz_idx]
+    # month_gans 下标 0 对应「寅月」（五虎遁起于寅），month_dz_idx 是地支序号（寅=2），
+    # 相差 2 位；直接取 monthly_gans[month_dz_idx] 会让 1–10 月月干顺移 2 位。
+    month_tg = monthly_gans[(month_dz_idx + 10) % 12]
     month_dz = DIZHI[month_dz_idx % 12]
     shichen_idx = get_shichen(hour)
     shi_tg = get_shi_gan(day_tg, shichen_idx)
