@@ -7,7 +7,6 @@ import uuid
 from datetime import datetime
 from typing import List, Dict, Optional
 
-import edge_tts
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
@@ -35,6 +34,35 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("tianji")
+
+# ============================================================
+# 可选依赖：edge-tts（懒加载）
+# ------------------------------------------------------------
+# edge-tts 写在 requirements.txt 里，但它是**可选**能力：装不上 / 装坏一次，
+# 若在模块顶层 import，FastAPI 进程会直接起不来 —— 排盘、支付、webhook
+# 这些与语音毫无关系的接口会跟着一起挂。
+# 改为首次调用 /api/tts 时才导入：缺失时只有语音接口返回 503，其余功能不受影响。
+# （门禁 scripts/check_claims.py 会锁死「不得顶层 import edge_tts」）
+# ============================================================
+_edge_tts_mod = None
+_edge_tts_import_error = None
+
+
+def _load_edge_tts():
+    """懒加载 edge-tts。成功返回模块对象；失败抛出原始导入异常（由调用方转 503）。"""
+    global _edge_tts_mod, _edge_tts_import_error
+    if _edge_tts_mod is not None:
+        return _edge_tts_mod
+    if _edge_tts_import_error is not None:
+        raise _edge_tts_import_error
+    try:
+        import edge_tts as mod
+    except Exception as exc:  # 记录一次，后续直接复用异常对象
+        _edge_tts_import_error = exc
+        raise
+    _edge_tts_mod = mod
+    return mod
+
 
 app = FastAPI(title="天机道长 API", version="2.0.0")
 
@@ -207,9 +235,15 @@ async def api_tts(req: TTSRequest, request: Request, user: dict = Depends(get_cu
     if not req.text or not req.text.strip():
         raise HTTPException(400, "text 不能为空")
     voice = req.voice or config.EDGE_TTS_VOICE
+    try:
+        etts = _load_edge_tts()
+    except Exception as e:
+        # 依赖缺失只影响语音接口，不应让整个 API 不可用
+        logger.error("edge-tts 不可用，语音接口降级：%s", e)
+        raise HTTPException(503, "语音服务未启用（缺少 edge-tts 依赖）")
     out_path = tts_store.new_tts_path()
     try:
-        communicate = edge_tts.Communicate(req.text, voice)
+        communicate = etts.Communicate(req.text, voice)
         await communicate.save(out_path)
     except Exception as e:
         tts_store.remove_quietly(out_path)

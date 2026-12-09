@@ -67,6 +67,12 @@ def main():
 
     # ---------- 3. 隐私政策点名的第三方确实在用 ----------
     check("edge_tts" in server, "未使用 edge-tts，privacy.html 不应点名 Microsoft Edge 语音服务")
+    # edge-tts 必须懒加载：顶层 import 会让「依赖装不上」升级为「整个 API 起不来」
+    top_level_edge = re.search(r"^(?:import|from)\s+edge_tts\b", server, re.M)
+    check(top_level_edge is None,
+          "server.py 顶层 import edge_tts：依赖装不上时整个 API 会起不来，应改为懒加载")
+    check("_load_edge_tts" in server,
+          "server.py 缺少 edge-tts 懒加载入口 _load_edge_tts")
     check("tianji-tts" in read("tts_store.py") or "tianji-tts" in server,
           "TTS 临时目录名与 privacy.html / terms.html 描述不一致")
 
