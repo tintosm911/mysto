@@ -41,11 +41,11 @@ function stripComments(src) {
 
 test('chat.js 用显式 undefined/null 判断取代逻辑或回退（空串必须留空，不能回退默认域名）', () => {
   const code = stripComments(chat);
-  assert.ok(!/window\.TIANJI_CHAT_API\s*\|\|/.test(code),
+  assert.ok(!/window\.TIANJI_API_BASE\s*\|\|/.test(code),
     'chat.js 仍用「取值 || 默认值」—— 空串是 falsy，会回退到默认域名');
-  assert.ok(/TIANJI_CHAT_API\s*===\s*undefined/.test(code),
+  assert.ok(/TIANJI_API_BASE\s*===\s*undefined/.test(code),
     'chat.js 未显式区分「未设置」与「设为空」');
-  assert.ok(/TIANJI_CHAT_API\s*===\s*null/.test(code),
+  assert.ok(/TIANJI_API_BASE\s*===\s*null/.test(code),
     'chat.js 未显式区分 null');
 });
 
@@ -60,21 +60,22 @@ test('CHAT_API_BASE 的取值行为符合 spec：空串 = 演示模式，一个�
     return fn(win);
   };
 
-  assert.strictEqual(evaluate({ TIANJI_CHAT_API: '' }), '',
+  assert.strictEqual(evaluate({ TIANJI_API_BASE: '' }), '',
     '空串必须原样保留为演示模式（空 = 不联网）');
-  assert.strictEqual(evaluate({ TIANJI_CHAT_API: '/api' }), '/api',
+  assert.strictEqual(evaluate({ TIANJI_API_BASE: '/api' }), '/api',
     '同域反代路径应原样使用');
-  assert.strictEqual(evaluate({ TIANJI_CHAT_API: 'https://x.example' }), 'https://x.example',
+  assert.strictEqual(evaluate({ TIANJI_API_BASE: 'https://x.example' }), 'https://x.example',
     '绝对地址应原样使用');
-  assert.strictEqual(evaluate({}), 'https://tianji-bot.zeabur.app',
-    '未设置时应回退到默认域名（本地开发用）');
-  assert.strictEqual(evaluate({ TIANJI_CHAT_API: null }), 'https://tianji-bot.zeabur.app',
-    'null 应与未设置同义');
+  // 安全默认：未设置 / null 一律退回演示模式，绝不默认连任何域名
+  assert.strictEqual(evaluate({}), '',
+    '未设置时应退回演示模式（安全默认），不得默认连第三方域名');
+  assert.strictEqual(evaluate({ TIANJI_API_BASE: null }), '',
+    'null 应退回演示模式（安全默认）');
 });
 
 test('主站当前配置为演示模式，且演示分支确实存在', () => {
-  assert.ok(/window\.TIANJI_CHAT_API\s*=\s*''/.test(home),
-    '主站未把 TIANJI_CHAT_API 设为空串（演示模式）');
+  assert.ok(/window\.TIANJI_API_BASE\s*=\s*''/.test(home),
+    '主站未把 TIANJI_API_BASE 设为空串（演示模式）');
   const idx = chat.indexOf('if (!CHAT_API_BASE)');
   assert.ok(idx !== -1, 'chat.js 缺少「后端地址为空 → 演示模式」分支');
   // 演示分支必须不发请求

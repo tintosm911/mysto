@@ -13,16 +13,14 @@
   // ============================================================
   // 配置
   // ============================================================
-  // 后端地址。三种取值必须区分清楚：
-  //   undefined / null → 未配置，用默认域名（本地开发指向本机后端）
-  //   ''（空串）        → 演示模式，一个网络请求都不发（出生资料绝不出设备）
-  //   '/api' 或绝对地址 → 真后端
-  // 关键：不能写成「取值 || 默认值」—— 空串是 falsy，那样会把
-  //  「留空 = 演示模式」变成「留空 = 照样连默认域名」，进而在演示模式下把出生资料
-  //  POST 到第三方域名（spec §3.3 要求同域反代）。
-  const CHAT_API_BASE = (window.TIANJI_CHAT_API === undefined || window.TIANJI_CHAT_API === null)
-    ? 'https://tianji-bot.zeabur.app'
-    : String(window.TIANJI_CHAT_API);
+  // 后端地址。三种取值的语义（spec §5.5）：
+  //   ''（空串，含未设置）→ 演示模式，一个网络请求都不发（出生资料绝不出设备）
+  //   '/api'              → 同域反代（正式上线推荐，静态站与 API 同源）
+  //   绝对地址             → 跨域后端，需后端 ALLOWED_ORIGINS 放行本域
+  // 安全默认是「演示模式」：未配置时宁可不联网，也不能把出生资料发到第三方域名。
+  const CHAT_API_BASE = (window.TIANJI_API_BASE === undefined || window.TIANJI_API_BASE === null)
+    ? ''
+    : String(window.TIANJI_API_BASE);
 
   // ============================================================
   // DOM
@@ -324,6 +322,7 @@
         <select id="tj-voice-select"><option>加载中…</option></select>
         <label class="tj-voice-toggle"><input type="checkbox" id="tj-voice-toggle" ${State.voiceEnabled ? 'checked' : ''}/> 朗读回复</label>
       </div>
+      <div class="tj-quota-row"><span class="tj-quota" id="tj-quota" hidden></span></div>
       <div class="tj-chat-input-wrap">
         <textarea class="tj-chat-input" id="tj-chat-input" rows="1" placeholder="问命 · 如「我是 1990-8-15 午时生，男」"></textarea>
         <button class="tj-btn" id="tj-mic" title="语音输入">🎙</button>
@@ -379,6 +378,17 @@
     }
     renderWelcome();
     renderHistory();
+    refreshQuota();
+  }
+
+  /** 刷新额度提示条（spec §6.3 / §6.4）。演示模式不消耗额度，显示为演示标记 */
+  function refreshQuota() {
+    if (!window.TJPay) return;
+    const el = document.getElementById('tj-quota');
+    window.TJPay.refreshQuota(el).then(function (acc) {
+      State.access = acc;
+      return acc;
+    });
   }
 
   function togglePanel() {
@@ -387,6 +397,7 @@
     panel.classList.toggle('open', State.isOpen);
     if (State.isOpen) {
       showChatCompliance();
+      refreshQuota();
       setTimeout(() => document.getElementById('tj-chat-input').focus(), 100);
     }
   }
@@ -1085,8 +1096,22 @@
       });
 
       if (!resp.ok) {
-        const errText = await resp.text();
         typing.remove();
+        // 402 = 付费墙（spec §6.3/§6.4）：今日免费详批用完 → 弹付费窗
+        if (resp.status === 402) {
+          let detail = null;
+          try {
+            const j = await resp.json();
+            detail = (j && j.detail) || null;
+          } catch (e) { /* 忽略：响应体不是 JSON */ }
+          botMsg.textContent = (detail && detail.message) || '今日免费详批已用完。';
+          if (window.TJPay) {
+            window.TJPay.openPaywall(detail);
+            window.TJPay.refreshQuota(document.getElementById('tj-quota'));
+          }
+          return;
+        }
+        const errText = await resp.text();
         botMsg.textContent = `[错误 ${resp.status}] ${errText.substring(0, 200)}`;
         return;
       }

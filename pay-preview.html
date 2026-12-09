@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天机道长 · 支付中心 UI 预览</title>
+  <title>天机道长 · 支付中心</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/pay.css?v=1" />
+  <script>
+    // API 基址（全站唯一配置入口，语义见 assets/config.js）
+    //   ''（空串）→ 演示模式，不发起任何支付请求
+    //   '/api'    → 正式上线推荐：同域反代
+    window.TIANJI_API_BASE = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
+  </script>
+  <script src="assets/config.js?v=1"></script>
   <style>
     :root {
       --bg-0: #07021a;
@@ -204,29 +212,6 @@
       color: var(--purple-2); font-size: 16px; font-weight: 600;
       cursor: pointer; border: none; letter-spacing: 0.1em;
     }
-    .qr-mock {
-      width: 200px; height: 200px; margin: 16px auto;
-      background: white; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px; color: #333;
-      background-image:
-        repeating-linear-gradient(0deg, #000 0 5px, transparent 5px 10px),
-        repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 10px);
-      background-size: 10px 10px;
-      background-color: #fff;
-    }
-    .qr-mock::after {
-      content: "QR 收款码";
-      background: white; padding: 4px 12px; border-radius: 4px;
-      color: #333; font-size: 14px; font-weight: 500;
-    }
-    .crypto-mock {
-      width: 100%; padding: 20px; margin: 16px 0;
-      background: rgba(255,255,255,0.05); border: 1px solid var(--line);
-      border-radius: 8px; font-family: monospace; font-size: 11px;
-      color: var(--ink-1); word-break: break-all;
-    }
-    .crypto-mock .addr { color: var(--gold-1); }
     .modal-close {
       position: absolute; top: 16px; right: 16px;
       background: none; border: none; color: var(--ink-3);
@@ -942,13 +927,8 @@
           海 外 卡
         </div>
       </div>
-      <div id="payBody">
-        <div class="qr-mock"></div>
-        <p style="text-align: center; color: var(--ink-3); font-size: 12px; margin: 8px 0 16px;">
-          扫码支付 · 支付成功自动解锁
-        </p>
-      </div>
-      <button class="pay-action" onclick="alert('这是 UI 预览，支付逻辑见 pay-preview.html 第 350 行');">我 已 支 付</button>
+      <div id="payBody"></div>
+      <button class="pay-action" id="payCheckBtn" onclick="checkPayOrder()">我 已 支 付</button>
       <div class="security-note">HTTPS 全程加密 · 资金由第三方平台托管</div>
       <div class="pay-legal" data-tj-compliance="1">
         <p>排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、心理、财务或投资建议，不替代专业心理咨询与危机干预支持，也不保证任何结果。</p>
@@ -960,49 +940,117 @@
     </div>
   </div>
 
+  <script src="assets/compliance.js?v=1"></script>
+  <script src="assets/pay.js?v=1"></script>
   <script>
-    const productNames = {
+    /* ============================================================
+     * 支付中心 —— 接后端真实下单
+     *
+     * 演示模式（TIANJI_API_BASE = ''）下不发起任何支付请求，
+     * 也不展示任何收款码 / 收款地址：假的收款信息会被用户当真。
+     * ============================================================ */
+    const PRODUCT_LABELS = {
       single: '单次详批', monthly: '月度会员', yearly: '年度会员',
       tip_6: '打赏 ¥6', tip_18: '打赏 ¥18', tip_66: '打赏 ¥66', tip_128: '打赏 ¥128',
+      wish_6: '许愿 ¥6', wish_18: '许愿 ¥18', wish_66: '许愿 ¥66', wish_128: '许愿 ¥128',
     };
-    const productAmounts = {
-      single: '9.9', monthly: '29.00', yearly: '299.00',
-      tip_6: '6.00', tip_18: '18.00', tip_66: '66.00', tip_128: '128.00',
-    };
+    // LemonSqueezy 只配了单次/月度/年度三个 variant（见后端 config）
+    const LS_PRODUCTS = ['single', 'monthly', 'yearly'];
+
+    let payState = { key: null, channel: null, orderId: null };
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function payBody(html) {
+      document.getElementById('payBody').innerHTML = html;
+    }
+
     function openPay(key) {
+      payState.key = key;
+      payState.channel = null;
       document.getElementById('orderInfo').innerHTML =
-        `订单：<b style="font-family:monospace">TJ${Date.now()}</b><br>产品：${productNames[key]}<br>金额：<b>¥${productAmounts[key]}</b>`;
+        '产品：<b>' + esc(PRODUCT_LABELS[key] || key) + '</b>';
       document.getElementById('payModal').classList.add('show');
       switchChannel('hupijiao');
     }
+
     function closePay() {
       document.getElementById('payModal').classList.remove('show');
     }
+
     function switchChannel(ch) {
-      document.querySelectorAll('.channel-tab').forEach(t => t.classList.remove('active'));
-      document.querySelector(`[data-channel="${ch}"]`).classList.add('active');
-      const body = document.getElementById('payBody');
-      if (ch === 'hupijiao') {
-        body.innerHTML = `<div class="qr-mock"></div>
-          <p style="text-align:center; color:var(--ink-3); font-size:12px; margin: 8px 0 16px;">扫码支付 · 支付成功自动解锁</p>`;
-      } else if (ch === 'coinbase') {
-        body.innerHTML = `<div class="crypto-mock">
-          <div style="color:var(--ink-2); margin-bottom:8px;">💎 BTC 地址</div>
-          <div class="addr">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</div>
-          <div style="color:var(--ink-2); margin: 12px 0 8px;">💎 ETH 地址</div>
-          <div class="addr">0x1234...5678</div>
-          <div style="color:var(--ink-2); margin: 12px 0 8px;">💎 USDC (ERC20)</div>
-          <div class="addr">0x1234...5678</div>
-        </div>
-        <p style="text-align:center; color:var(--ink-3); font-size:12px;">支持 BTC / ETH / USDC / DOGE / LTC</p>`;
-      } else {
-        body.innerHTML = `<p style="text-align:center; color:var(--ink-2); padding: 32px 0;">点击下方按钮跳转到安全支付页<br><span style="font-size:12px; color:var(--ink-3);">由 LemonSqueezy 提供支付托管</span></p>`;
+      document.querySelectorAll('.channel-tab').forEach(function (t) { t.classList.remove('active'); });
+      var tab = document.querySelector('[data-channel="' + ch + '"]');
+      if (tab) tab.classList.add('active');
+      payState.channel = ch;
+      payState.orderId = null;
+      if (LS_PRODUCTS.indexOf(payState.key) === -1 && ch === 'lemonsqueezy') {
+        payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">'
+          + '该商品暂不支持海外卡渠道，请选择微信/支付宝或加密货币。</p>');
+        return;
       }
+      createPayOrder(ch);
     }
-    document.getElementById('payModal').addEventListener('click', (e) => {
+
+    function createPayOrder(ch) {
+      if (!window.TJPay || window.TJPay.isDemo()) {
+        payBody('<p style="text-align:center; color:var(--ink-2); padding:28px 0;">'
+          + '演示模式：当前站点未连接支付后端，无法创建真实订单。<br>'
+          + '<span style="font-size:12px; color:var(--ink-3);">上线后此处会显示支付二维码或跳转第三方收银台。</span></p>');
+        return;
+      }
+      payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">正在创建订单…</p>');
+      window.TJPay.createOrder(payState.key, {
+        channel: ch,
+        currencyHint: ch === 'hupijiao' ? 'cny' : (ch === 'coinbase' ? 'crypto' : 'usd')
+      }).then(function (order) {
+        payState.orderId = order.order_id;
+        document.getElementById('orderInfo').innerHTML =
+          '订单号：<b style="font-family:monospace">' + esc(order.order_id) + '</b><br>'
+          + '产品：<b>' + esc(PRODUCT_LABELS[payState.key] || payState.key) + '</b><br>'
+          + '金额：<b>' + (order.currency === 'CNY' ? '¥' : '$') + Number(order.amount).toFixed(2) + '</b>';
+        var payUrl = order.pay_url || order.checkout_url || order.hosted_url || '';
+        var html = '';
+        if (order.qr_code && /^(https?:|data:)/.test(order.qr_code)) {
+          html += '<img class="tj-pay-qr" src="' + esc(order.qr_code) + '" alt="支付二维码" '
+            + 'style="margin:12px auto 6px; display:block;"/>';
+        }
+        if (payUrl) {
+          html += '<p style="text-align:center; color:var(--ink-2); font-size:13px; margin:10px 0;">'
+            + '<a class="tj-pay-link" href="' + esc(payUrl) + '" target="_blank" rel="noopener">打开收银台 →</a></p>';
+        }
+        html += '<p style="text-align:center; color:var(--ink-3); font-size:12px;">'
+          + '支付完成后点下方「我已支付」自动确认</p>';
+        payBody(html);
+      }).catch(function (err) {
+        payBody('<p style="text-align:center; color:#e0a0a5; font-size:13px; padding:20px 0;">'
+          + '下单失败：' + esc(err.message || err) + '</p>');
+      });
+    }
+
+    function checkPayOrder() {
+      if (!payState.orderId || !window.TJPay) return;
+      payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">正在核对订单…</p>');
+      window.TJPay.orderStatus(payState.orderId).then(function (o) {
+        if (o && o.status === 'paid') {
+          payBody('<p style="text-align:center; color:#9ad3a9; font-size:14px; padding:28px 0;">'
+            + '✓ 支付成功，详批已恢复。</p>');
+        } else {
+          payBody('<p style="text-align:center; color:var(--ink-2); font-size:13px; padding:20px 0;">'
+            + '当前状态：' + esc((o && o.status) || '查询失败')
+            + '。渠道回调通常在 1 分钟内到达，请稍后再试。</p>');
+        }
+      });
+    }
+
+    document.getElementById('payModal').addEventListener('click', function (e) {
       if (e.target.id === 'payModal') closePay();
     });
-
+  </script>
     // ============================================================
     // 🪙 许愿池交互
     // ============================================================

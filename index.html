@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/styles.css" />
 <link rel="stylesheet" href="assets/chat-card.css?v=1" data-tj-card-css="1" />
+<link rel="stylesheet" href="assets/pay.css?v=1" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
@@ -1320,6 +1321,7 @@
         付款后 7 日内、未消耗的详批可申请全额退款；已消耗的详批不予退款。
         <a class="footer-link" href="terms.html">服务条款与退款政策</a>
         · <a class="footer-link" href="privacy.html">隐私政策</a>
+        · <a class="footer-link" href="pay-preview.html">会员与详批</a>
         · 客服与退款：<a class="footer-link" href="mailto:support@mysto.fun">support@mysto.fun</a>
         · © 天机阁 · T I Ā N  J Ī  G É · 站主立心即诚，静候有缘。
       </p>
@@ -1355,17 +1357,19 @@
   <script src="assets/data/heige_duanyu.js"></script>
   <script src="assets/script.js"></script>
   <script>
-    // 天机道长 chat 后端地址。
+    // 天机阁 · API 基址（全站唯一配置入口，语义见 assets/config.js）
     //   ''（空串）→ 演示模式，一个网络请求都不发，出生资料绝不出设备
     //   '/api'    → 正式上线推荐：同域反代，静态站与 API 同源（spec §3.3）
     //   绝对地址  → 跨域后端，需后端 ALLOWED_ORIGINS 放行本域
-    window.TIANJI_CHAT_API = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
+    window.TIANJI_API_BASE = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
   </script>
+  <script src="assets/config.js?v=1" defer></script>
   <script src="assets/compliance.js?v=1" defer></script>
   <script src="assets/library/manifest.js" defer></script>
   <script src="assets/asset-library.js" defer></script>
   <script src="assets/shenshou-data.js?v=2" defer></script>
   <script src="assets/shenshou-card.js?v=2" defer></script>
-  <script src="assets/chat.js?v=5" defer></script>
+  <script src="assets/pay.js?v=1" defer></script>
+  <script src="assets/chat.js?v=6" defer></script>
 </body>
 </html>
