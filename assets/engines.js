@@ -31,7 +31,9 @@
     0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
     0x0d520
   ];
-  const BASE_JD = 2415021;
+  // 农历基准日：1900-01-31 = 庚子年正月初一（JDN 2415051，标准 calendar.js 约定）。
+  // 原先误用 2415021（1900-01-01），导致全站农历（含紫微命宫/身宫）整体早 30 天。
+  const BASE_JD = 2415051;
   const DIZHI_ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
   const TIANGAN_L = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
   const DIZHI_L = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -71,23 +73,24 @@
     let lYear = 1900;
     while (offset >= lunarYearDays(lYear)) { offset -= lunarYearDays(lYear); lYear++; }
     const leap = leapMonth(lYear);
+    // 展开本农历年的月份序列：正月…十二月，同名月之后紧跟闰月
+    // （例：2023 年为 正月、二月、闰二月、三月…；闰月必须排在同名月之后）
+    const months = [];
+    for (let m = 1; m <= 12; m++) {
+      months.push({ m: m, isLeap: false, days: lunarMonthDays(lYear, m) });
+      if (leap !== 0 && m === leap) {
+        months.push({ m: m, isLeap: true, days: leapDays(lYear) });
+      }
+    }
     let lMonth = 1;
     let isLeap = false;
-    for (let m = 1; m <= 12; m++) {
-      let days = lunarMonthDays(lYear, m);
-      if (m === leap && leap !== 0) {
-        const ld = leapDays(lYear);
-        if (offset < ld) { isLeap = true; break; }
-        offset -= ld;
-        lMonth = m;
-        days = lunarMonthDays(lYear, m);
-        if (offset < days) break;
-        offset -= days;
-      } else {
-        if (offset < days) break;
-        offset -= days;
-        lMonth++;
+    for (let i = 0; i < months.length; i++) {
+      if (offset < months[i].days) {
+        lMonth = months[i].m;
+        isLeap = months[i].isLeap;
+        break;
       }
+      offset -= months[i].days;
     }
     const lDay = offset + 1;
     const ganzhi = ganZhiOf(lYear);
@@ -129,7 +132,10 @@
     const target = new Date(year, month - 1, day);
     const delta = Math.round((target.getTime() - base.getTime()) / 86400000);
     const tgIdx = ((1 + delta) % 10 + 10) % 10;
-    const dzIdx = ((3 + delta) % 12 + 12) % 12;
+    // 日支基准：2026-01-01 的日干支为「乙亥」，即干序 1 / 支序 11。
+    // 标准日干支 = (JDN + 49) mod 60（锚点：1949-10-01 甲子、2000-01-01 戊午）。
+    // 原先误写 3（卯），导致日支恒偏 4 位（干正确、支错），全站日柱/十神/用神皆错。
+    const dzIdx = ((11 + delta) % 12 + 12) % 12;
     return [TIANGAN[tgIdx], DIZHI[dzIdx], tgIdx, dzIdx];
   }
   function getMonthGan(tgYear) {
@@ -178,7 +184,10 @@
     const monthGanList = getMonthGan(yearTg);
     const monthDzIdx = (month + 1) % 12;
     const monthlyGans = monthGanList.map(idx => TIANGAN[idx]);
-    const monthTg = monthlyGans[monthDzIdx];
+    // monthGanList 下标 0 对应「寅月」（五虎遁起于寅），而 monthDzIdx 是地支序号（寅=2），
+    // 两者差 2 位。原先直接取 monthlyGans[monthDzIdx] 会让 1–10 月的月干顺移 2 位
+    // （例：甲年正月应得「丙寅」，误算成「戊寅」）。
+    const monthTg = monthlyGans[(monthDzIdx + 10) % 12];
     const monthDz = DIZHI[monthDzIdx % 12];
     const shichenIdx = getShichen(hour);
     const shiTg = getShiGan(dayTg, shichenIdx);
@@ -569,7 +578,8 @@
     const target = new Date(year, month - 1, day);
     const delta = Math.round((target.getTime() - base.getTime()) / 86400000);
     const tgIdx = ((1 + delta) % 10 + 10) % 10;
-    const dzIdx = ((3 + delta) % 12 + 12) % 12;
+    // 与 getGanzhiForDate 同基准（日支序 11），奇门时家日干支必须与八字一致
+    const dzIdx = ((11 + delta) % 12 + 12) % 12;
     return [TIANGAN[tgIdx], DIZHI[dzIdx], tgIdx, dzIdx];
   }
   function getShiGanzhiQ(dayTgIdx, shichenIdx) {

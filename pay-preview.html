@@ -516,7 +516,7 @@
     <div class="top-nav">
       <h1>🔮 天机道长 · 支付中心</h1>
       <p>修行六十余载 · 度己度人</p>
-      <span class="badge-preview">UI 预览 · Day 1 草稿</span>
+      <span class="badge-preview" id="modeBadge" hidden>演 示 模 式 · 未 连 接 支 付 后 端</span>
     </div>
 
     <!-- 订阅卡 -->
@@ -558,7 +558,7 @@
         <div class="price-card">
           <div class="price-icon">🎁</div>
           <div class="price-name">年度会员</div>
-          <div class="price-desc">365 天无限次（**省 ¥49**）</div>
+          <div class="price-desc">365 天无限次（省 ¥49）</div>
           <div class="price-amount"><span class="price-currency">¥</span>299</div>
           <div class="price-period">/ 年（折合 ¥25/月）</div>
           <ul class="price-features">
@@ -614,25 +614,7 @@
       </div>
     </div>
 
-    <!-- 设计说明 -->
-    <div class="design-note">
-      <h4>📐 设计说明（v1 草稿）</h4>
-      <ul>
-        <li><b>订阅卡</b>：3 列布局，中间月卡标记"最受欢迎"+ 金色高亮边框</li>
-        <li><b>打赏</b>：4 档 1 行，第三档（¥66）金色高亮 + 星星标记</li>
-        <li><b>支付弹窗</b>：3 渠道切换（虎皮椒/加密/Stripe）+ QR 码 + 复制地址</li>
-        <li><b>安全标识</b>：🔒 文案 + 醒目位置（用户最关心的"支付安全"）</li>
-        <li><b>主色</b>：深紫金调，<code>--gold-1: #ffd24a</code> + <code>--purple-1: #4a1f7a</code>（与天机阁一致）</li>
-        <li><b>响应式</b>：<code>grid-template-columns: repeat(3, 1fr)</code> → 768px 以下改 1 列</li>
-      </ul>
-      <h4 style="margin-top: 16px;">💡 待定项（请反馈）</h4>
-      <ul>
-        <li>是否需要"免费试用 1 次"？</li>
-        <li>打赏是否显示"前 N 名"榜单（社交激励）？</li>
-        <li>支付成功后是否显示"分享得 1 次"按钮（裂变）？</li>
-        <li>会员到期前 3 天弹窗提醒？</li>
-      </ul>
-    </div>
+    <!-- 设计说明与待定项属于站内部稿，已随本页上线移除（勿重新暴露给用户） -->
 
     <!-- ============================================ -->
     <!-- 🪙 许愿池 — 投币入池，写下心愿 -->
@@ -745,8 +727,8 @@
             <!-- 池中央文字 -->
             <div class="pool-text">
               <div style="font-size: 14px; color: var(--gold-1); letter-spacing: 0.3em; margin-bottom: 8px;">天 机 池</div>
-              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em;">共 <b id="poolTotal" style="color: var(--gold-1);">12,847</b> 心愿</div>
-              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em; margin-top: 4px;">累计 <b style="color: var(--gold-1);">¥86,592</b></div>
+              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em;">共 <b id="poolTotal" style="color: var(--gold-1);">—</b> 心愿</div>
+              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em; margin-top: 4px;">累计 <b id="poolAmount" style="color: var(--gold-1);">—</b></div>
             </div>
           </div>
         </div>
@@ -784,7 +766,8 @@
           </div>
 
           <!-- 投币按钮 -->
-          <button class="btn btn-primary" style="margin-top: 16px;" onclick="castCoin()">🪙 投 入 许 愿 池</button>
+          <button class="btn btn-primary" style="margin-top: 16px;" onclick="castCoin(event)">🪙 投 入 许 愿 池</button>
+          <p id="wishHint" style="text-align:center; color:var(--ink-2); font-size:12px; margin:10px 0 0; min-height:16px; line-height:1.6;"></p>
           <p style="text-align: center; color: var(--ink-3); font-size: 11px; margin: 12px 0 0;">
             愿望公开展示（脱敏）· 你的心意会随池水流转
           </p>
@@ -795,112 +778,14 @@
       <div class="wish-wall">
         <h3 class="wish-wall-title">🌊 愿 望 墙 · 其 他 人 在 求 什 么</h3>
         <div class="wish-grid" id="wishGrid">
-          <div class="wish-card-w">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">💼 事业</span>
-              <span class="wish-amount-mini">¥66</span>
-            </div>
-            <p class="wish-card-text">"愿下季度升职顺利，团队合作愉快，付出有回报。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">3 分钟前</span>
-              <span class="wish-card-cs">🌟 12 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              事业之途，贵在恒心。顺势而为，勿躁进。🌿
-            </div>
-          </div>
-
-          <div class="wish-card-w">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">💕 爱情</span>
-              <span class="wish-amount-mini">¥18</span>
-            </div>
-            <p class="wish-card-text">"愿与心爱之人终成眷属，白头偕老。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">12 分钟前</span>
-              <span class="wish-card-cs">🌟 28 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              缘起缘灭，皆有定数。守真心，自有归途。💞
-            </div>
-          </div>
-
-          <div class="wish-card-w featured">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">💰 财运</span>
-              <span class="wish-amount-mini">¥128</span>
-            </div>
-            <p class="wish-card-text">"愿项目顺利签约，财源广进，回馈家人与社会。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">27 分钟前</span>
-              <span class="wish-card-cs">🌟 56 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              财从德来，布施者自得。广结善缘，财运自至。🍀
-            </div>
-          </div>
-
-          <div class="wish-card-w">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">🍀 健康</span>
-              <span class="wish-amount-mini">¥18</span>
-            </div>
-            <p class="wish-card-text">"愿家人身体康健，无病无灾，平安喜乐。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">1 小时前</span>
-              <span class="wish-card-cs">🌟 89 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              养生在静，节饮食、调起居。正气存内，邪不可干。🌱
-            </div>
-          </div>
-
-          <div class="wish-card-w">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">📚 学业</span>
-              <span class="wish-amount-mini">¥6</span>
-            </div>
-            <p class="wish-card-text">"愿考研顺利，金榜题名。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">2 小时前</span>
-              <span class="wish-card-cs">🌟 18 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              业精于勤，荒于嬉。行百里者半九十，勿怠。📖
-            </div>
-          </div>
-
-          <div class="wish-card-w">
-            <div class="wish-card-head">
-              <span class="wish-tag-mini">🙏 综合</span>
-              <span class="wish-amount-mini">¥66</span>
-            </div>
-            <p class="wish-card-text">"愿 2026 年诸事顺遂，平安喜乐。"</p>
-            <div class="wish-card-foot">
-              <span class="wish-card-time">3 小时前</span>
-              <span class="wish-card-cs">🌟 134 共鸣</span>
-            </div>
-            <div class="wish-card-dz">
-              <span style="color: var(--gold-1);">道长批：</span>
-              一念善，万物皆善。心安即是归处。☯️
-            </div>
-          </div>
+          <div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);font-size:13px;padding:28px 0;">愿 望 墙 加 载 中 …</div>
         </div>
 
         <!-- 愿望榜 -->
         <div class="wish-leaderboard">
           <h3 class="wish-wall-title">🏆 本 周 愿 望 榜</h3>
-          <div class="lb-list">
-            <div class="lb-item"><span class="lb-rank gold">🥇</span><span class="lb-text">愿家人身体康健，平安喜乐</span><span class="lb-count">¥1,288</span></div>
-            <div class="lb-item"><span class="lb-rank silver">🥈</span><span class="lb-text">愿项目顺利签约，财源广进</span><span class="lb-count">¥966</span></div>
-            <div class="lb-item"><span class="lb-rank bronze">🥉</span><span class="lb-text">愿考研顺利，金榜题名</span><span class="lb-count">¥888</span></div>
-            <div class="lb-item"><span class="lb-rank">4</span><span class="lb-text">愿与心爱之人终成眷属</span><span class="lb-count">¥666</span></div>
-            <div class="lb-item"><span class="lb-rank">5</span><span class="lb-text">愿下季度升职顺利</span><span class="lb-count">¥528</span></div>
+          <div class="lb-list" id="lbList">
+            <div class="lb-empty" style="text-align:center;color:var(--ink-3);font-size:13px;padding:18px 0;">榜 单 加 载 中 …</div>
           </div>
         </div>
       </div>
@@ -912,7 +797,7 @@
     <div class="pay-modal-content pay-modal-wrap">
       <button class="modal-close" onclick="closePay()">×</button>
       <h3>💎 支 付 确 认</h3>
-      <div class="order-info" id="orderInfo">订单：TJ20260903... <br>金额：<b>¥29.00</b></div>
+      <div class="order-info" id="orderInfo">请 选 择 商 品 后 点 击 下 单</div>
       <div class="channel-tabs">
         <div class="channel-tab active" data-channel="hupijiao" onclick="switchChannel('hupijiao')">
           <span class="channel-emoji">💚</span>
@@ -1050,77 +935,231 @@
     document.getElementById('payModal').addEventListener('click', function (e) {
       if (e.target.id === 'payModal') closePay();
     });
-  </script>
     // ============================================================
-    // 🪙 许愿池交互
+    // 🪙 许愿池交互（接后端真实数据；演示模式不伪造任何统计与愿望）
     // ============================================================
+    // 后端只配了 4 个 wish 商品（¥6 / ¥18 / ¥66 / ¥128），自定义金额无法下单
+    const WISH_TIERS = { 6: 'wish_6', 18: 'wish_18', 66: 'wish_66', 128: 'wish_128' };
     let wishState = { amount: 6, tag: '综合', text: '' };
 
+    function isDemoMode() {
+      return !window.TIANJI_API || window.TIANJI_API.demo();
+    }
+
+    function wishHint(msg, isError) {
+      var el = document.getElementById('wishHint');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = isError ? '#e0a0a5' : 'var(--ink-2)';
+    }
+
+    function setPoolText(id, text) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
     function selectWishAmt(el) {
-      document.querySelectorAll('.wish-amt').forEach(a => a.classList.remove('active'));
+      document.querySelectorAll('.wish-amt').forEach(function (a) { a.classList.remove('active'); });
+      el.classList.add('active');
       if (el.classList.contains('custom')) {
-        el.classList.add('active');
-        const input = document.getElementById('wishCustomAmt');
-        wishState.amount = parseInt(input.value) || 0;
+        var input = document.getElementById('wishCustomAmt');
+        wishState.amount = parseInt(input.value, 10) || 0;
         input.focus();
       } else {
-        el.classList.add('active');
-        wishState.amount = parseInt(el.dataset.amt);
+        wishState.amount = parseInt(el.dataset.amt, 10);
         document.getElementById('wishCustomAmt').value = '';
       }
+      wishHint('');
     }
+
     function selectCustomWishAmt(input) {
-      document.querySelectorAll('.wish-amt').forEach(a => a.classList.remove('active'));
+      document.querySelectorAll('.wish-amt').forEach(function (a) { a.classList.remove('active'); });
       input.closest('.wish-amt').classList.add('active');
-      wishState.amount = parseInt(input.value) || 0;
+      wishState.amount = parseInt(input.value, 10) || 0;
     }
+
     function selectWishTag(el) {
-      document.querySelectorAll('.wish-tag').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.wish-tag').forEach(function (t) { t.classList.remove('active'); });
       el.classList.add('active');
       wishState.tag = el.dataset.tag;
     }
-    document.getElementById('wishText').addEventListener('input', (e) => {
+
+    document.getElementById('wishText').addEventListener('input', function (e) {
       wishState.text = e.target.value;
       document.getElementById('wishCount').textContent = e.target.value.length;
     });
-    function castCoin() {
-      if (!wishState.text.trim()) {
-        alert('请写下您的心愿');
+
+    function castCoin(e) {
+      var btn = (e && e.currentTarget) || document.querySelector('.wish-form .btn-primary');
+      if (!wishState.text.trim()) { wishHint('请 先 写 下 您 的 心 愿', true); return; }
+      var productKey = WISH_TIERS[wishState.amount];
+      if (!productKey) {
+        wishHint('暂 只 支 持 ¥6 / ¥18 / ¥66 / ¥128 四 档 金 额，请 选 择 预 设 档 位 后 再 投 币。', true);
         return;
       }
-      if (!wishState.amount || wishState.amount < 1) {
-        alert('请选择或输入金额（最低 ¥1）');
+      if (isDemoMode()) {
+        wishHint('演 示 模 式：当前站点未连接支付后端，无法创建真实许愿订单。', true);
         return;
       }
+
       // 投币动画：从按钮飞向池子
-      const btn = event.target;
-      const btnRect = btn.getBoundingClientRect();
-      const pool = document.querySelector('.wish-pool');
-      const poolRect = pool ? pool.getBoundingClientRect() : { left: window.innerWidth/2 - 30, top: window.innerHeight/2 };
-      const coin = document.createElement('div');
+      var btnRect = btn.getBoundingClientRect();
+      var pool = document.querySelector('.wish-pool');
+      var poolRect = pool ? pool.getBoundingClientRect()
+        : { left: window.innerWidth / 2 - 30, top: window.innerHeight / 2 };
+      var coin = document.createElement('div');
       coin.className = 'coin-fly';
       coin.textContent = '🪙';
-      coin.style.left = btnRect.left + btnRect.width/2 - 16 + 'px';
+      coin.style.left = (btnRect.left + btnRect.width / 2 - 16) + 'px';
       coin.style.top = btnRect.top + 'px';
       document.body.appendChild(coin);
-      setTimeout(() => {
-        coin.style.left = poolRect.left + poolRect.width/2 - 16 + 'px';
-        coin.style.top = poolRect.top + poolRect.height/2 - 16 + 'px';
+      setTimeout(function () {
+        coin.style.left = (poolRect.left + poolRect.width / 2 - 16) + 'px';
+        coin.style.top = (poolRect.top + poolRect.height / 2 - 16) + 'px';
         coin.style.transform = 'rotate(720deg) scale(0.5)';
         coin.style.opacity = '0';
       }, 50);
-      setTimeout(() => {
-        coin.remove();
-        // 弹出支付（这里 mock，实际应跳到 payModal）
-        openPay('tip_66');
-        // 改文案提示已投币
+      setTimeout(function () { coin.remove(); }, 1300);
+
+      wishHint('正 在 创 建 订 单 …');
+      fetch(window.TIANJI_API.url('/api/wish/cast'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          product_key: productKey,
+          category: wishState.tag,
+          text: wishState.text,
+          channel: 'auto',
+          currency_hint: 'cny'
+        })
+      }).then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) throw new Error((j && (j.detail || j.message)) || ('创 建 订 单 失 败 ' + r.status));
+          return j;
+        });
+      }).then(function (data) {
+        var pay = data.pay || {};
+        var payUrl = pay.pay_url || pay.checkout_url || pay.hosted_url || '';
         document.getElementById('orderInfo').innerHTML =
-          `✅ 心愿已投入天机池<br>愿望：<b style="color:var(--gold-1)">${wishState.text.substring(0, 30)}${wishState.text.length > 30 ? '...' : ''}</b><br>类别：<b>${wishState.tag}</b><br>金额：<b>¥${wishState.amount}.00</b>`;
-        // 累计池子
-        const totalEl = document.getElementById('poolTotal');
-        if (totalEl) totalEl.textContent = (parseInt(totalEl.textContent.replace(/,/g, '')) + 1).toLocaleString();
-      }, 1300);
+          '订单号：<b style="font-family:monospace">' + esc(data.order_id || '') + '</b><br>'
+          + '心愿：<b>' + esc(wishState.text.substring(0, 30)) + (wishState.text.length > 30 ? '...' : '') + '</b><br>'
+          + '类别：<b>' + esc(wishState.tag) + '</b><br>'
+          + '金额：<b>¥' + Number(pay.amount || 0).toFixed(2) + '</b>';
+        var html = '';
+        if (pay.qr_code && /^(https?:|data:)/.test(pay.qr_code)) {
+          html += '<img class="tj-pay-qr" src="' + esc(pay.qr_code) + '" alt="支付二维码" '
+            + 'style="margin:12px auto 6px; display:block;"/>';
+        }
+        if (payUrl) {
+          html += '<p style="text-align:center; color:var(--ink-2); font-size:13px; margin:10px 0;">'
+            + '<a class="tj-pay-link" href="' + esc(payUrl) + '" target="_blank" rel="noopener">打开收银台 →</a></p>';
+        }
+        html += '<p style="text-align:center; color:var(--ink-3); font-size:12px;">'
+          + '支付完成后心愿才会进入池中</p>';
+        payBody(html);
+        document.getElementById('payModal').classList.add('show');
+        wishHint('订 单 已 创 建，请在弹窗中完成支付。');
+        loadWishPool();
+      }).catch(function (err) {
+        var msg = err && err.message ? err.message : String(err);
+        wishHint('投 币 失 败：' + msg, true);
+        payBody('<p style="text-align:center; color:#e0a0a5; font-size:13px; padding:20px 0;">投币失败：' + esc(msg) + '</p>');
+      });
     }
+
+    /* ---------- 池子统计 / 愿望墙 / 愿望榜：只显示后端真实数据 ---------- */
+    function loadWishPool() {
+      var grid = document.getElementById('wishGrid');
+      var lb = document.getElementById('lbList');
+      if (isDemoMode()) {
+        setPoolText('poolTotal', '—');
+        setPoolText('poolAmount', '—');
+        if (grid) {
+          grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+            + 'font-size:13px;padding:28px 0;">演 示 模 式 · 愿 望 墙 未 载 入</div>';
+        }
+        if (lb) {
+          lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+            + 'font-size:13px;padding:18px 0;">演 示 模 式 · 榜 单 未 载 入</div>';
+        }
+        return;
+      }
+
+      fetch(window.TIANJI_API.url('/api/wishes/pool-stats'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          setPoolText('poolTotal', Number(s.wish_count || 0).toLocaleString());
+          setPoolText('poolAmount', '¥' + Number(s.total_yuan || 0).toLocaleString());
+        })
+        .catch(function () {
+          setPoolText('poolTotal', '—');
+          setPoolText('poolAmount', '—');
+        });
+
+      fetch(window.TIANJI_API.url('/api/wishes?limit=12'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!grid) return;
+          var list = (d && d.wishes) || [];
+          if (!list.length) {
+            grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:28px 0;">暂 时 没 有 人 许 愿</div>';
+            return;
+          }
+          grid.innerHTML = list.map(function (w) {
+            return '<div class="wish-card-w">'
+              + '<div class="wish-card-head">'
+              + '<span class="wish-tag-mini">' + esc(w.category_emoji || '') + ' ' + esc(w.category || '') + '</span>'
+              + '<span class="wish-amount-mini">¥' + (Number(w.amount_cents || 0) / 100).toFixed(0) + '</span>'
+              + '</div>'
+              + '<p class="wish-card-text">"' + esc(w.text || '') + '"</p>'
+              + '<div class="wish-card-foot">'
+              + '<span class="wish-card-time">' + esc(w.time_str || '') + '</span>'
+              + '<span class="wish-card-cs">🌟 ' + Number(w.resonance || 0) + ' 共鸣</span>'
+              + '</div>'
+              + '<div class="wish-card-dz"><span style="color:var(--gold-1);">道长批：</span>'
+              + esc(w.dazhang_reply || '') + '</div>'
+              + '</div>';
+          }).join('');
+        })
+        .catch(function () {
+          if (grid) {
+            grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:28px 0;">愿 望 墙 暂 时 无 法 载 入</div>';
+          }
+        });
+
+      fetch(window.TIANJI_API.url('/api/wishes/leaderboard?limit=5'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!lb) return;
+          var list = (d && d.leaderboard) || [];
+          if (!list.length) {
+            lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:18px 0;">本 周 暂 无 榜 单</div>';
+            return;
+          }
+          var medals = ['🥇', '🥈', '🥉'];
+          var colors = ['gold', 'silver', 'bronze'];
+          lb.innerHTML = list.map(function (item, i) {
+            return '<div class="lb-item">'
+              + '<span class="lb-rank' + (i < 3 ? ' ' + colors[i] : '') + '">' + (medals[i] || (i + 1)) + '</span>'
+              + '<span class="lb-text">' + esc(item.text || '') + '</span>'
+              + '<span class="lb-count">¥' + (Number(item.total_cents || 0) / 100).toLocaleString() + '</span>'
+              + '</div>';
+          }).join('');
+        })
+        .catch(function () {
+          if (lb) {
+            lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:18px 0;">榜 单 暂 时 无 法 载 入</div>';
+          }
+        });
+    }
+
+    loadWishPool();
   </script>
+
 </body>
 </html>
