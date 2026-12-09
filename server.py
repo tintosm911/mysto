@@ -124,12 +124,57 @@ async def health():
 # ============================================================
 # 对话 + TTS
 # ============================================================
+def _payment_required_detail(status: dict) -> dict:
+    """402 响应体：告诉前端还差什么、要买什么（spec §6.4 前端付费窗直接渲染它）"""
+    purchasable = [p for k, p in PRODUCTS.items() if p["type"] in ("single", "monthly", "yearly")]
+    return {
+        "message": "今日免费详批已用完",
+        "need_purchase": True,
+        "daily_free_total": status.get("daily_free_total", 1),
+        "daily_free_remaining": status.get("daily_free_remaining", 0),
+        "quota_date": status.get("quota_date"),
+        "quota_reset_note": "每日 0 点（UTC+8）重置",
+        "products": [
+            {
+                "key": k,
+                "name": p["name"],
+                "description": p["description"],
+                "cny_price": p["cny_cents"] / 100,
+                "usd_price": p["usd_cents"] / 100,
+                "duration_days": p["duration_days"],
+                "icon": p["icon"],
+            }
+            for k, p in PRODUCTS.items()
+            if p["type"] in ("single", "monthly", "yearly")
+        ],
+    }
+
+
+@app.get("/api/access")
+async def api_access(request: Request, user: dict = Depends(get_current_user)):
+    """访问权状态（不消耗额度）—— 前端显示「今日免费详批 1/1」「详批剩余 N 次」"""
+    response = JSONResponse(order_mgr.get_access_status(user))
+    if hasattr(request.state, "new_token"):
+        set_token_cookie(response, request.state.new_token)
+    return response
+
+
 @app.post("/api/chat")
 async def api_chat(req: ChatRequest, request: Request, user: dict = Depends(get_current_user)):
-    """SSE 流式对话（鉴权）"""
-    # 限流：每用户每分钟 30 次对话
-    if not order_mgr.check_rate_limit(user["id"], "chat", 60, 30):
+    """SSE 流式对话（鉴权 + 付费墙）"""
+    # 访问权判定（spec §6.3）：会员 → single 解锁 → 当日免费额度
+    status = order_mgr.get_access_status(user)
+    # 限流只对有访问权的用户生效（免费层由日配额约束）。
+    # 顺序很关键：先查限流再扣额度，否则 429 会白白吃掉一次免费详批。
+    if status["allowed"] and not order_mgr.check_rate_limit(user["id"], "chat", 60, 30):
         raise HTTPException(429, "对话频率过高，请稍后再试")
+    if not status["allowed"]:
+        raise HTTPException(402, detail=_payment_required_detail(status))
+    # 原子地取用一次访问权（并发下不会超发）
+    access = order_mgr.acquire_access(user)
+    if not access["allowed"]:
+        raise HTTPException(402, detail=_payment_required_detail(access))
+
     messages = [m.model_dump() for m in req.messages]
 
     async def event_gen():
@@ -280,7 +325,7 @@ async def _create_hupijiao(order, req, user):
         raise HTTPException(500, "虎皮椒未配置（HUPIJIAO_APP_ID / SECRET）")
     hpj = get_hupijiao()
     notify_url = f"{config.PUBLIC_BASE_URL}/api/pay/notify/hupijiao"
-    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay-success.html?up=1&order_id={order['id']}"
     product = PRODUCTS[order["product_type"] if order["product_type"] in PRODUCTS else "single"]
     # 找 product_key（反查）
     product_key = None
@@ -317,7 +362,7 @@ async def _create_lemonsqueezy(order, req, user):
     variant_id = variant_map.get(order["product_type"])
     if not variant_id:
         raise HTTPException(500, f"LemonSqueezy variant 未配置: {order['product_type']}")
-    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay-success.html?up=1&order_id={order['id']}"
     # 用 checkout_data.custom 传订单号（webhook 会回传）
     checkout_url = f"https://store.lemonsqueezy.com/buy/{variant_id}?checkout[custom][order_id]={order['id']}&checkout[success_url]={return_url}"
     return {
@@ -333,7 +378,7 @@ async def _create_coinbase(order, req, user):
     if not config.COINBASE_API_KEY:
         raise HTTPException(500, "Coinbase Commerce 未配置（COINBASE_API_KEY）")
     cb = get_coinbase()
-    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay/success?order_id={order['id']}"
+    return_url = req.return_url or f"{config.PUBLIC_BASE_URL}/pay-success.html?up=1&order_id={order['id']}"
     product = PRODUCTS
     result = await cb.create_charge(
         name=order["name"],

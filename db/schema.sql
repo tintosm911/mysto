@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS orders (
   channel_trade_no TEXT,                 -- 渠道侧流水号
   status TEXT NOT NULL DEFAULT 'pending',-- pending / paid / failed / refunded / cancelled
   paid_at TIMESTAMP,
+  unlock_granted_at TIMESTAMP,            -- 权益发放时间（幂等闸门，见 spec §6.5）
   expired_at TIMESTAMP,                  -- 单次详批过期时间（7 天）
   client_ip TEXT,
   user_agent TEXT,
@@ -104,3 +105,16 @@ CREATE TABLE IF NOT EXISTS wish_resonance (
 );
 
 CREATE INDEX IF NOT EXISTS idx_wish_resonance_wish ON wish_resonance(wish_id);
+
+-- 每日免费详批额度（spec §6.3）
+-- 不复用 auth_log —— 那张表语义是鉴权日志，混入配额计数会让审计变脏
+CREATE TABLE IF NOT EXISTS daily_quota (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  quota_date TEXT NOT NULL,        -- 'YYYY-MM-DD'，统一按 UTC+8 日界
+  used INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(user_id, quota_date),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_daily_quota_user ON daily_quota(user_id, quota_date);

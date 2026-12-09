@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
 from db.database import get_cursor
-from pay.auth import extend_membership, record_payment
+from pay.auth import extend_membership, record_payment, is_member
 from pay.products import PRODUCTS
 
 logger = logging.getLogger(__name__)
@@ -133,11 +133,31 @@ def mark_order_failed(order_id: str, reason: str = None) -> bool:
     return True
 
 
-def apply_order_effects(order_id: str):
-    """订单支付成功后应用业务效果（解锁 / 延会员 / 累加）"""
-    order = get_order(order_id)
-    if not order or order["status"] != "paid":
-        return
+def apply_order_effects(order_id: str) -> bool:
+    """订单支付成功后应用业务效果（解锁 / 延会员 / 累加）
+
+    **幂等**（spec §6.5）：以 orders.unlock_granted_at 为闸门。
+    渠道重复投递同一 webhook 时，闸门已被占用 → 直接返回 False，不重复发权益。
+    注意 extend_membership() 是「累加天数」，没有闸门的话重复回调会让会员期翻倍。
+    若 paid_at 有值而 unlock_granted_at 为空，说明权益未发放，需对账脚本补发。
+    """
+    with get_cursor() as cur:
+        cur.execute("SELECT * FROM orders WHERE id = ?", (order_id,))
+        row = cur.fetchone()
+        if not row or row["status"] != "paid":
+            return False
+        if row["unlock_granted_at"]:
+            return False  # 已发放过（重复回调）
+        # 抢占闸门：条件更新保证并发下只有一个请求能拿到发放权
+        cur.execute(
+            "UPDATE orders SET unlock_granted_at = ?, updated_at = ? "
+            "WHERE id = ? AND unlock_granted_at IS NULL",
+            (datetime.utcnow().isoformat(), datetime.utcnow().isoformat(), order_id),
+        )
+        if cur.rowcount == 0:
+            return False  # 并发下已被别的请求抢走
+        order = dict(row)
+
     user_id = order["user_id"]
     amount = order["amount_cents"]
     product = get_product_or_404_by_type(order["product_type"])
@@ -162,6 +182,7 @@ def apply_order_effects(order_id: str):
             )
     # tip 类型不产生解锁，仅累加支付
     record_payment(user_id, amount)
+    return True
 
 
 def get_product_or_404_by_type(product_type: str) -> dict:
@@ -204,6 +225,137 @@ def consume_unlock(user_id: int, product_type: str = "single") -> bool:
             (datetime.utcnow().isoformat(), user_id, product_type, user_id, product_type),
         )
         return cur.rowcount > 0
+
+
+# ============================================================
+# 访问权与每日免费额度（spec §6.3）
+# ============================================================
+
+# 每日免费详批次数
+DAILY_FREE_QUOTA = 1
+# 日界固定按 UTC+8 计算：users 表无时区字段，引入用户时区需要加字段 + 注册摩擦，收益不匹配
+QUOTA_TZ_OFFSET_HOURS = 8
+
+
+def quota_date() -> str:
+    """当前 UTC+8 日期（'YYYY-MM-DD'）"""
+    return (datetime.utcnow() + timedelta(hours=QUOTA_TZ_OFFSET_HOURS)).strftime("%Y-%m-%d")
+
+
+def count_unlocks(user_id: int, product_type: str = "single") -> int:
+    """未使用的解锁数量"""
+    with get_cursor() as cur:
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n FROM unlocks u
+            JOIN orders o ON o.id = u.order_id
+            WHERE u.user_id = ? AND o.product_type = ? AND o.status = 'paid' AND u.used_at IS NULL
+            """,
+            (user_id, product_type),
+        )
+        return int(cur.fetchone()["n"])
+
+
+def get_daily_free_remaining(user_id: int) -> int:
+    """当日免费额度剩余（UTC+8 日界）"""
+    with get_cursor() as cur:
+        cur.execute(
+            "SELECT used FROM daily_quota WHERE user_id = ? AND quota_date = ?",
+            (user_id, quota_date()),
+        )
+        row = cur.fetchone()
+    used = int(row["used"]) if row else 0
+    return max(0, DAILY_FREE_QUOTA - used)
+
+
+def consume_quota(user_id: int) -> bool:
+    """原子地记一次免费额度消耗；额度已用尽返回 False"""
+    d = quota_date()
+    with get_cursor() as cur:
+        cur.execute(
+            "INSERT OR IGNORE INTO daily_quota (user_id, quota_date, used) VALUES (?, ?, 0)",
+            (user_id, d),
+        )
+        cur.execute(
+            "UPDATE daily_quota SET used = used + 1 "
+            "WHERE user_id = ? AND quota_date = ? AND used < ?",
+            (user_id, d, DAILY_FREE_QUOTA),
+        )
+        return cur.rowcount > 0
+
+
+def get_access_status(user: dict) -> dict:
+    """访问权判定（**不消耗**任何额度）
+
+    spec §6.3 的判定顺序，自上而下命中即止：
+      1. 有效会员        → mode=member  不限次
+      2. 未使用的 single 解锁 → mode=single  消耗 1 个
+      3. 当日免费额度未用完   → mode=free    记 1 次
+      4. 皆否            → mode=none     返回 402，前端弹付费窗
+    """
+    user_id = user["id"]
+    member = is_member(user)
+    unlocks = 0 if member else count_unlocks(user_id)
+    free_left = 0 if member else get_daily_free_remaining(user_id)
+
+    if member:
+        mode = "member"
+    elif unlocks > 0:
+        mode = "single"
+    elif free_left > 0:
+        mode = "free"
+    else:
+        mode = "none"
+
+    allowed = mode != "none"
+    return {
+        "allowed": allowed,
+        "mode": mode,
+        "is_member": member,
+        "membership_expire_at": user.get("membership_expire_at"),
+        "unlocks_remaining": unlocks,
+        "daily_free_remaining": free_left,
+        "daily_free_total": DAILY_FREE_QUOTA,
+        "quota_date": quota_date(),
+        "need_purchase": not allowed,
+        # 单次详批总剩余（会员为 None = 不限次）
+        "remaining": (None if member else unlocks + free_left),
+    }
+
+
+def acquire_access(user: dict) -> dict:
+    """取用一次访问权（**消耗**一次额度）
+
+    判定顺序同 get_access_status。消耗用带条件的 UPDATE / rowcount 完成，
+    并发请求不会把同一份额度用超。
+    """
+    status = get_access_status(user)
+    if not status["allowed"] or status["mode"] == "member":
+        return status
+
+    user_id = user["id"]
+
+    if status["mode"] == "single" and consume_unlock(user_id, "single"):
+        status["unlocks_remaining"] = count_unlocks(user_id)
+        status["daily_free_remaining"] = get_daily_free_remaining(user_id)
+        status["remaining"] = status["unlocks_remaining"] + status["daily_free_remaining"]
+        return status
+
+    # 解锁可能已被并发请求抢走 → 退回免费额度
+    if consume_quota(user_id):
+        status["mode"] = "free"
+        status["daily_free_remaining"] = get_daily_free_remaining(user_id)
+        status["unlocks_remaining"] = count_unlocks(user_id)
+        status["remaining"] = status["unlocks_remaining"] + status["daily_free_remaining"]
+        return status
+
+    # 额度在并发中被抢完 → 重新判定
+    status = get_access_status(user)
+    status["allowed"] = False
+    status["need_purchase"] = True
+    status["mode"] = "none"
+    status["remaining"] = 0
+    return status
 
 
 def list_user_orders(user_id: int, limit: int = 20) -> List[dict]:

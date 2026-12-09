@@ -34,12 +34,26 @@ def get_cursor():
         conn.close()
 
 
+def _ensure_columns(cur) -> None:
+    """幂等加列：老库升级用（schema.sql 的 CREATE TABLE IF NOT EXISTS 不会给已有表补列）"""
+    for table, col, ddl in (
+        ("orders", "unlock_granted_at",
+         "ALTER TABLE orders ADD COLUMN unlock_granted_at TIMESTAMP"),
+    ):
+        cur.execute(f"PRAGMA table_info({table})")
+        cols = {r["name"] for r in cur.fetchall()}
+        if col not in cols:
+            cur.execute(ddl)
+            print(f"🧱 已为 {table} 添加列 {col}")
+
+
 def init_db():
     """初始化数据库（首次启动时调用）"""
     if not SCHEMA_PATH.exists():
         raise FileNotFoundError(f"Schema not found: {SCHEMA_PATH}")
     with get_cursor() as cur:
         cur.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        _ensure_columns(cur)
     # 限制 DB 文件权限（仅 owner 可读写）
     if os.name == "posix":
         os.chmod(DB_PATH, 0o600)
