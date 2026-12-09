@@ -1037,7 +1037,8 @@
     else if (isChong) { dim1Score = 30; dim1Text = '年 支 六 冲（需 多 调 和）'; }
 
     const dayGanA = ba.四柱.日柱[0], dayGanB = bb.四柱.日柱[0];
-    const heMap = { '甲':'己','乙':'庚','丙':'辛','丁':'壬','戊':'癸' };
+    // 天干五合：甲己 / 乙庚 / 丙辛 / 丁壬 / 戊癸（双向互配，十天干全覆盖）
+    const heMap = { '甲':'己','己':'甲','乙':'庚','庚':'乙','丙':'辛','辛':'丙','丁':'壬','壬':'丁','戊':'癸','癸':'戊' };
     const dim2Score = heMap[dayGanA] === dayGanB ? 95 : 50;
     const dim2Text = dim2Score > 80 ? '日 干 天 干 合 化（婚 姻 上 吉）' : '日 干 无 合（中 性）';
 
@@ -1646,9 +1647,10 @@ ${body}
     const TG_W = {'甲':1.2,'乙':1.1,'丙':1.5,'丁':1.4,'戊':1.6,'己':1.5,'庚':1.8,'辛':1.7,'壬':1.3,'癸':1.2};
     const DZ_W = {'子':1.2,'丑':1.0,'寅':1.4,'卯':1.3,'辰':1.5,'巳':1.6,'午':1.8,'未':1.4,'申':1.5,'酉':1.4,'戌':1.2,'亥':1.1};
     const w = (TG_W[b.四柱.年柱[0]]||1) + (DZ_W[b.四柱.月柱[1]]||1) + (TG_W[b.四柱.日柱[0]]||1) + (DZ_W[b.四柱.时柱[1]]||1);
-    const liang = (w * 1.2).toFixed(1);
-    const qian = Math.floor(w);
-    const fen = Math.round((w - qian) * 10);
+    // 骨重统一以「两」为唯一基数：w 两 → 整两 + 余钱（钱 = 小数部分 × 10），避免两/钱两套基数打架
+    const liang = Math.floor(w);
+    const qian = Math.round((w - liang) * 10);
+    const boneQian = liang * 10 + qian;   // 总钱数，歌诀按「钱」查
     // 51+52 首歌诀的简化版（每两钱一诀）
     const songMap = {
       0: '终身行乞孤苦之命', 1: '早年行末在命劳', 2: '六亲相属无情', 3: '作事劳碌', 4: '得善指教', 5: '有福有德', 6: '聪明智慧', 7: '婚姻美满', 8: '阴阳和合', 9: '福寿绵长',
@@ -1658,21 +1660,22 @@ ${body}
       40: '大吉', 41: '大富', 42: '平和', 43: '平和', 44: '大吉', 45: '大富', 46: '大吉', 47: '大富', 48: '大吉', 49: '大富',
       50: '大吉'
     };
-    const song = songMap[Math.min(50, Math.floor(w))] || '吉 命';
+    // 51 首歌诀按「钱」查：1 钱 → songMap[0] … 51 钱 → songMap[50]；超出收录范围不硬凑
+    const song = (boneQian >= 1 && boneQian <= 51) ? (songMap[boneQian - 1] || '') : '';
     document.getElementById('chengguResult').innerHTML = `
       <div class="match-score">
-        <div class="match-score-num">${liang} 两 ${fen} 钱</div>
+        <div class="match-score-num">${liang} 两 ${qian} 钱</div>
         <div class="match-score-label">骨 重</div>
         <div class="match-score-eval">袁 天 罡 称 骨 · 评 判</div>
-        <div class="match-score-desc">${song}</div>
+        <div class="match-score-desc">${song || '本 站 收 录 范 围 内 无 对 应 歌 诀'}</div>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">计 算 过 程</div>
         <p style="line-height: 2; font-size: 13px; color: var(--ink-1);">
           年 柱 <b>${b.四柱.年柱}</b>（权重 ${(TG_W[b.四柱.年柱[0]]||1).toFixed(1)}）+ 月 柱 <b>${b.四柱.月柱}</b>（${(DZ_W[b.四柱.月柱[1]]||1).toFixed(1)}）+ 日 柱 <b>${b.四柱.日柱}</b>（${(TG_W[b.四柱.日柱[0]]||1).toFixed(1)}）+ 时 柱 <b>${b.四柱.时柱}</b>（${(DZ_W[b.四柱.时柱[1]]||1).toFixed(1)}）
-          = <b style="color: var(--gold-2);">${w.toFixed(2)}</b> 两（简化算法，参 考 袁 天 罡 52 男 / 51 女 歌 诀 范 围）
+          = <b style="color: var(--gold-2);">${w.toFixed(2)}</b> 两 = <b style="color: var(--gold-2);">${liang} 两 ${qian} 钱</b>（简 化 权 重 算 法）
         </p>
-        <p style="font-size: 11px; color: var(--ink-3); margin-top: 12px;">※ 简 化 算 法 · 精 确 歌 诀 需 参 考 古 籍 完 整 表</p>
+        <p style="font-size: 11px; color: var(--ink-3); margin-top: 12px;">※ 简 化 算 法 · 歌 诀 依 骨 重 钱 数 查 袁 天 罡 51 首（1 钱 — 51 钱）· 此 骨 重 ${boneQian} 钱${song ? '' : ' 未 在 收 录 范 围 内，故 不 妄 断'} · 精 确 骨 重 请 参 考 古 籍 完 整 表</p>
       </div>
     `;
   });
@@ -1738,25 +1741,28 @@ ${body}
       const q = window.MBTI_QUESTIONS[mbtiState.idx];
       if (!q) { showMbtiResult(); return; }
       const result = document.getElementById('mbtiResult');
+      // 数据结构：{ question, choice_a: {value, text}, choice_b: {value, text} }
+      const opts = [q.choice_a, q.choice_b].filter(o => o && o.value);
+      if (!opts.length) { mbtiState.idx++; showMbtiQuestion(); return; }
       result.innerHTML = `
         <div class="mbti-progress">
           <div class="mbti-progress-bar"><div class="mbti-progress-fill" style="width: ${(mbtiState.idx / window.MBTI_QUESTIONS.length * 100).toFixed(1)}%"></div></div>
           <div class="mbti-progress-text">${mbtiState.idx + 1} / ${window.MBTI_QUESTIONS.length}</div>
         </div>
-        <div class="mbti-question">${q.q}</div>
+        <div class="mbti-question">${q.question || ''}</div>
         <div class="mbti-options">
-          ${q.options.map((opt, i) => `<button class="mbti-option" data-idx="${i}">${opt}</button>`).join('')}
+          ${opts.map((opt, i) => `<button class="mbti-option" data-idx="${i}">${opt.text || ''}</button>`).join('')}
         </div>
       `;
       result.querySelectorAll('.mbti-option').forEach(btn => {
         btn.addEventListener('click', () => {
           const i = parseInt(btn.dataset.idx, 10);
-          // 计分：奇数项是左，偶数项是右
-          // 假设 options[0]=左(A), options[1]=右(B), 等等
-          const dim = q.dim; // 4 字母如 "EI"
-          const letters = dim.split('');
-          // 简化：option 0 → letters[0], option 1 → letters[1]
-          mbtiState.scores[letters[i]] += 1;
+          const opt = opts[i];
+          // 计分：按选项自带的 value 字母（E/I/S/N/T/F/J/P）累加，文字只用于显示
+          const letter = opt && opt.value;
+          if (letter && Object.prototype.hasOwnProperty.call(mbtiState.scores, letter)) {
+            mbtiState.scores[letter] += 1;
+          }
           mbtiState.idx++;
           showMbtiQuestion();
         });
@@ -2129,6 +2135,29 @@ ${body}
     '火水未济': '事 未 成 之 卦 · 亨 · 火 水 相 离 · 仍 需 努 力。'
   };
 
+  /* ---------- 卦画编码工具 ----------
+   * 与 assets/data/hexagrams.js 的 code 字段完全一致：
+   *   三位卦画 bit2 = 该卦最下一爻、bit1 = 中爻、bit0 = 最上一爻（乾=111、坤=000）
+   *   HEX64_NAMES 下标 = 下卦卦画 * 8 + 上卦卦画
+   */
+  function trigramBin(name) {
+    const t = BAGUA[name];
+    return t ? 8 - t.num : 0;          // 坤=0 … 乾=7
+  }
+  function hexIndexOfYao(yao) {        // yao[0]=初爻 … yao[5]=上爻，1=阳
+    const lower = ((yao[0] & 1) << 2) | ((yao[1] & 1) << 1) | (yao[2] & 1);
+    const upper = ((yao[3] & 1) << 2) | ((yao[4] & 1) << 1) | (yao[5] & 1);
+    return lower * 8 + upper;
+  }
+  function yaoOfHex(index) {           // HEX64_NAMES 下标 → 六爻（初爻→上爻，1=阳）
+    const lower = Math.floor(index / 8), upper = index % 8;
+    const yao = [];
+    for (let i = 0; i < 3; i++) yao.push((lower >> (2 - i)) & 1);
+    for (let i = 0; i < 3; i++) yao.push((upper >> (2 - i)) & 1);
+    return yao;
+  }
+  function trigramCode(bin) { return bin.toString(2).padStart(3, '0'); }
+
   /* ----- 18. 完整六爻起卦法（18 变）----- */
   const liuyaoStart = document.getElementById('liuyaoStart');
   if (liuyaoStart) liuyaoStart.addEventListener('click', () => {
@@ -2149,8 +2178,9 @@ ${body}
       yaoList.unshift({ val, yao, change });
     }
     function yaoToHex(yaoArr) {
+      // 位序须与 HEX64_NAMES 一致：bit5=初爻 … bit0=上爻
       let val = 0;
-      for (let i = 0; i < 6; i++) if (yaoArr[i].yao === '阳') val += (1 << i);
+      for (let i = 0; i < 6; i++) if (yaoArr[i].yao === '阳') val += (1 << (5 - i));
       return val;
     }
     const benVal = yaoToHex(yaoList);
@@ -2238,44 +2268,41 @@ ${body}
 
   /* ----- 19. 梅花易数（体用详细）----- */
   function meihuaGua(y, m, d, h) {
-    const shang = (y + m + d) % 8;
-    const xia = (y + m + d + h) % 8;
-    const dongYao = (y + m + d + h) % 6;
-    const bagua = ['乾','兑','离','震','巽','坎','艮','坤'];
-    const shangG = bagua[shang], xiaG = bagua[xia];
-    const shangVal = BAGUA[shangG].num - 1;
-    const xiaVal = BAGUA[xiaG].num - 1;
-    const benVal = shangVal * 8 + xiaVal;
-    const benGuaName = HEX64_NAMES[benVal];
-    const shangLines = shangVal.toString(2).padStart(3, '0');
-    const xiaLines = xiaVal.toString(2).padStart(3, '0');
-    const benYaos = [];
-    for (let i = 2; i >= 0; i--) benYaos.push(xiaLines[i] === '1' ? '阳' : '阴');
-    for (let i = 2; i >= 0; i--) benYaos.push(shangLines[i] === '1' ? '阳' : '阴');
-    const huShangBin = [benYaos[3], benYaos[4], benYaos[5]].map(y => y === '阳' ? '1' : '0').join('');
-    const huXiaBin = [benYaos[2], benYaos[3], benYaos[4]].map(y => y === '阳' ? '1' : '0').join('');
-    const huVal = parseInt(huShangBin, 2) * 8 + parseInt(huXiaBin, 2);
-    const huGuaName = HEX64_NAMES[huVal];
+    // 梅花时间起卦法：上卦 =（年+月+日）÷ 8 余数（余 0 作 8），下卦 =（年+月+日+时）÷ 8，
+    // 动爻 =（年+月+日+时）÷ 6（余 0 作 6）
+    const XIAN_ORDER = ['坤','乾','兑','离','震','巽','坎','艮'];  // 余 0 → 坤(8)，余 1…7 → 乾…艮
+    const shangRem = (y + m + d) % 8;
+    const xiaRem = (y + m + d + h) % 8;
+    const dongRem = (y + m + d + h) % 6;
+    const shangG = XIAN_ORDER[shangRem];
+    const xiaG = XIAN_ORDER[xiaRem];
+    // 卦画（不是先天序数）：乾=111 … 坤=000
+    const shangBin = trigramBin(shangG);
+    const xiaBin = trigramBin(xiaG);
+    // 本卦：下卦为内卦、上卦为外卦 → HEX64_NAMES 下标 = 下卦卦画 * 8 + 上卦卦画
+    const benVal = xiaBin * 8 + shangBin;
+    const benGuaName = HEX64_NAMES[benVal] || '';
+    const benYaos = yaoOfHex(benVal);
+    // 互卦：二三四爻为下卦、三四五爻为上卦
+    const huYaos = [benYaos[1], benYaos[2], benYaos[3], benYaos[2], benYaos[3], benYaos[4]];
+    const huGuaName = HEX64_NAMES[hexIndexOfYao(huYaos)] || '';
+    // 动爻：余 0 作 6（即上爻）
+    const dongYao = dongRem === 0 ? 5 : dongRem - 1;   // 0=初爻 … 5=上爻
     const bianYaos = benYaos.slice();
-    bianYaos[dongYao] = bianYaos[dongYao] === '阳' ? '阴' : '阳';
-    const bianShangBin = bianYaos.slice(3, 6).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const bianXiaBin = bianYaos.slice(0, 3).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const bianVal = parseInt(bianShangBin, 2) * 8 + parseInt(bianXiaBin, 2);
-    const bianGuaName = HEX64_NAMES[bianVal];
-    const cuoYaos = benYaos.map(y => y === '阳' ? '阴' : '阳');
-    const cuoShangBin = cuoYaos.slice(3, 6).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const cuoXiaBin = cuoYaos.slice(0, 3).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const cuoVal = parseInt(cuoShangBin, 2) * 8 + parseInt(cuoXiaBin, 2);
-    const cuoGuaName = HEX64_NAMES[cuoVal];
+    bianYaos[dongYao] = bianYaos[dongYao] === 1 ? 0 : 1;
+    const bianGuaName = HEX64_NAMES[hexIndexOfYao(bianYaos)] || '';
+    // 错卦：六爻全变；综卦：六爻倒置
+    const cuoYaos = benYaos.map(v => v === 1 ? 0 : 1);
+    const cuoGuaName = HEX64_NAMES[hexIndexOfYao(cuoYaos)] || '';
     const zongYaos = benYaos.slice().reverse();
-    const zongShangBin = zongYaos.slice(3, 6).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const zongXiaBin = zongYaos.slice(0, 3).map(y => y === '阳' ? '1' : '0').reverse().join('');
-    const zongVal = parseInt(zongShangBin, 2) * 8 + parseInt(zongXiaBin, 2);
-    const zongGuaName = HEX64_NAMES[zongVal];
+    const zongGuaName = HEX64_NAMES[hexIndexOfYao(zongYaos)] || '';
     return {
-      shang, xia, dongYao,
+      shang: shangRem, xia: xiaRem, dongYao,
+      dongYaoName: ['初爻','二爻','三爻','四爻','五爻','上爻'][dongYao],
       shangG, xiaG, shangGDesc: BAGUA[shangG].attr, xiaGDesc: BAGUA[xiaG].attr,
       shangWx: BAGUA[shangG].wx, xiaWx: BAGUA[xiaG].wx,
+      shangCode: trigramCode(shangBin), xiaCode: trigramCode(xiaBin),
+      benCode: trigramCode(xiaBin) + trigramCode(shangBin),
       benGua: benGuaName, huGua: huGuaName, bianGua: bianGuaName, cuoGua: cuoGuaName, zongGua: zongGuaName
     };
   }
@@ -2331,8 +2358,10 @@ ${body}
     const benJudge = HEX64_JUDGE[m.benGua] || '';
     return `<div class="bazi-meta">
         <div class="bazi-meta-item">本卦<b>${m.benGua}</b></div>
-        <div class="bazi-meta-item">上卦<b>${m.shangG} · ${m.shangGDesc}</b></div>
-        <div class="bazi-meta-item">下卦<b>${m.xiaG} · ${m.xiaGDesc}</b></div>
+        <div class="bazi-meta-item">卦画<b>${m.benCode}</b></div>
+        <div class="bazi-meta-item">上卦<b>${m.shangG} · ${m.shangGDesc}（${m.shangCode}）</b></div>
+        <div class="bazi-meta-item">下卦<b>${m.xiaG} · ${m.xiaGDesc}（${m.xiaCode}）</b></div>
+        <div class="bazi-meta-item">动爻<b>${m.dongYaoName}</b></div>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">五 卦 合 参</div>
@@ -2343,6 +2372,7 @@ ${body}
           <b style="color: var(--ink-2);">错卦 ${m.cuoGua}</b>（问 题 的 另 一 面 / 反 面 / 失 败 情 景）<br>
           <b style="color: #fbbf24;">综卦 ${m.zongGua}</b>（换 位 思 考 · 综 合 视 角）
         </p>
+        <p style="font-size: 11px; color: var(--ink-3); margin-top: 10px;">※ 卦 名 按 卦 画（0–63 二 进 制 卦 爻 序）取，与 上 卦 / 下 卦 及 体 用 五 行 同 源；时 刻 起 卦 以 公 历 年 月 日 时 计 数。</p>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">体 用 详 断 · <b style="color: var(--gold-2);">${jiXiongLevel}</b></div>
@@ -2391,7 +2421,13 @@ ${body}
     const event = fd.get('event');
     // 6 宫起课
     const liuShen = ['大安','留连','速喜','赤口','小吉','空亡'];
-    const liuShenDesc = window.X6REN_INFO || {};
+    // 六宫掌诀在 window.X6REN_INFO.palaces（每宫两条释义），宫位转运断语在 window.X6REN_ZHUANSHI
+    const palaces = (window.X6REN_INFO && window.X6REN_INFO.palaces) || null;
+    const zhuan = window.X6REN_ZHUANSHI || null;
+    if (!palaces) {
+      document.getElementById('x6renResult').innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+      return;
+    }
     const startIdx = (new Date().getMonth() + new Date().getDate()) % 6;
     const eventGuides = {
       '感情': '感情 婚 姻 · 看 速 喜 / 小 吉 为 顺 缘 · 大 安 为 稳 定 · 空 亡 防 失',
@@ -2400,26 +2436,36 @@ ${body}
       '健康': '健 康 疾 病 · 大 安 复 · 小 吉 顺 · 留 连 拖 · 赤 口 急',
       '失物': '失 物 寻 物 · 速 喜 在 近 · 小 吉 可 寻 · 空 亡 难 寻'
     };
+    const EVENT_KEY = { '感情': 'love', '事业': 'career', '财运': 'wealth', '健康': 'health', '失物': 'good_for' };
     const items = liuShen.map((g, i) => {
       const idx = (startIdx + i) % 6;
-      const d = liuShenDesc[g] || '';
+      const gong = liuShen[idx];
+      const pal = palaces[gong] || [];
+      const brief = (pal[0] || '').substring(0, 20);
       return `<div class="bazi-dayun" style="${i === 0 ? 'border-color: var(--gold-1); background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(139,92,246,0.05));' : ''}">
-        <div class="bazi-dayun-gz">${g}</div>
-        <div class="bazi-dayun-age">${i === 0 ? '起 宫' : '第 ' + (i+1)}</div>
+        <div class="bazi-dayun-gz">${gong}</div>
+        <div class="bazi-dayun-age">${i === 0 ? '起 宫' : '第 ' + (i+1) + ' 宫'}</div>
+        <div style="font-size: 10px; color: var(--ink-3); margin-top: 4px; line-height: 1.5;">${brief}</div>
       </div>`;
     }).join('');
     const startGong = liuShen[startIdx];
-    const startDesc = (liuShenDesc[startGong] && liuShenDesc[startGong].desc) || '起 宫 之 象 · 请 结 合 所 占 之 事 断 语';
-    const judgeByEvent = (liuShenDesc[startGong] && liuShenDesc[startGong][event]) || '';
+    const pal = palaces[startGong] || [];
+    const startDesc = pal.length ? pal.join(' ') : '起 宫 之 象 · 请 结 合 所 占 之 事 断 语';
+    const zs = zhuan ? (zhuan[startGong] || null) : null;
+    const judgeByEvent = (zs && EVENT_KEY[event] && zs[EVENT_KEY[event]]) || '';
+    const levelText = (zs && zs.level) ? `${zs.level}` : '';
+    const goodFor = (zs && zs.good_for && zs.good_for.length) ? zs.good_for.join('、') : '';
     document.getElementById('x6renResult').innerHTML = `
       <div class="bazi-meta">
         <div class="bazi-meta-item">起宫<b>${startGong}</b></div>
         <div class="bazi-meta-item">占事<b>${event}</b></div>
+        ${levelText ? `<div class="bazi-meta-item">宫位<b>${levelText}</b></div>` : ''}
       </div>
       <div class="bazi-block"><div class="bazi-block-title">六 宫 顺 序</div><div class="bazi-dayun-grid">${items}</div></div>
       <div class="bazi-block">
         <div class="bazi-block-title">${startGong} 释 义</div>
         <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">${startDesc}</p>
+        ${goodFor ? `<p style="font-size: 12px; color: var(--gold-2); margin-top: 8px;">宜：${goodFor}</p>` : ''}
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">事 项 断 语 · ${event}</div>
@@ -2492,29 +2538,34 @@ ${body}
     // 太乙九宫
     const nineStar = ['一白贪狼','二黑巨门','三碧禄存','四绿文曲','五黄廉贞','六白武曲','七赤破军','八白辅弼','九紫右弼'];
     const guaNames = ['坎','坤','震','巽','中','乾','兑','艮','离'];
-    // 当前时辰飞泊
+    // 当前时辰飞泊（简化排法：时辰序顺移落宫）
     const now = new Date();
     const h = now.getHours();
-    const hourGua = (h >= 23 || h < 1) ? 0 : Math.floor((h + 1) / 2) % 9;
+    const hourIdx = (h >= 23) ? 0 : Math.floor((h + 1) / 2);   // 时辰序：子=0 … 亥=11
+    const hourGua = hourIdx % 9;                                 // 落宫（与页头「时宫」一致）
+    const hourLabel = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][hourIdx];
     const items = [];
     for (let i = 0; i < 9; i++) {
       const starIdx = (i + hourGua) % 9;
-      const isHourGua = i === 0; // 中宫是当前时宫
+      const isHourGua = i === hourGua;   // 高亮的就是当前时辰落宫
       items.push(`<div style="padding: 12px; border: 1px solid var(--line); border-radius: 8px; ${isHourGua ? 'background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(139,92,246,0.05)); border-color: var(--gold-1);' : ''}">
         <div style="font-size: 12px; color: var(--ink-3);">${guaNames[i]} 宫</div>
         <div style="font-size: 14px; color: var(--gold-2); margin: 4px 0;">${nineStar[starIdx]}</div>
-        <div style="font-size: 11px; color: var(--ink-2);">${isHourGua ? '· 当 前 时 宫' : ''}</div>
+        <div style="font-size: 11px; color: var(--ink-2);">${isHourGua ? '· 当 前 时 辰 落 宫' : ''}</div>
       </div>`);
     }
     document.getElementById('taiyiResult').innerHTML = `
       <div class="bazi-meta">
-        <div class="bazi-meta-item">当前时辰<b>${h} 时</b></div>
+        <div class="bazi-meta-item">当前时辰<b>${h} 时（${hourLabel} 时）</b></div>
         <div class="bazi-meta-item">时宫<b>${guaNames[hourGua]}</b></div>
         <div class="bazi-meta-item">主星<b>${nineStar[hourGua]}</b></div>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">太 乙 九 宫 飞 泊</div>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">${items.join('')}</div>
+        <p style="margin-top: 14px; font-size: 11px; color: var(--ink-2); line-height: 1.8;">
+          ※ 简 化 排 法：以 时 辰 序 顺 移 九 宫 得 落 宫 与 主 星；未 起 局 数、未 布 天 神 值 符，仅 作 九 宫 顺 移 示 意。
+        </p>
       </div>
     `;
   });
@@ -2576,8 +2627,32 @@ ${body}
     const chongMap = {'子':'午','丑':'未','寅':'申','卯':'酉','辰':'戌','巳':'亥','午':'子','未':'丑','申':'寅','酉':'卯','戌':'辰','亥':'巳'};
     const shenMap = {'子':'鼠','丑':'牛','寅':'虎','卯':'兔','辰':'龙','巳':'蛇','午':'马','未':'羊','申':'猴','酉':'鸡','戌':'狗','亥':'猪'};
     const todayZhi = b.四柱.日柱[1];
+    const todayGan = b.四柱.日柱[0];
     const chongZhi = chongMap[todayZhi];
     const chongShen = shenMap[chongZhi];
+    // 彭祖百忌：传统干支歌诀（依日干支取，非占位）
+    const PENGZU_GAN = {
+      '甲':'甲 不 开 仓 · 财 物 耗 散','乙':'乙 不 栽 植 · 千 株 不 长','丙':'丙 不 修 灶 · 见 灾 不 利',
+      '丁':'丁 不 剃 头 · 头 生 疮','戊':'戊 不 受 田 · 田 主 不 利','己':'己 不 破 券 · 二 比 并 亡',
+      '庚':'庚 不 经 络 · 织 机 虚 张','辛':'辛 不 合 酱 · 主 人 不 尝','壬':'壬 不 汲 水 · 更 提 入 灶',
+      '癸':'癸 不 词 讼 · 自 解 是 非'
+    };
+    const PENGZU_ZHI = {
+      '子':'子 不 问 卜 · 自 惹 祸 殃','丑':'丑 不 冠 带 · 主 不 还 乡','寅':'寅 不 祭 祀 · 神 鬼 不 尝',
+      '卯':'卯 不 穿 井 · 水 泉 不 香','辰':'辰 不 哭 泣 · 必 主 重 丧','巳':'巳 不 远 行 · 财 物 伏 藏',
+      '午':'午 不 苫 盖 · 屋 主 更 张','未':'未 不 服 药 · 毒 气 入 肠','申':'申 不 安 床 · 鬼 祟 入 房',
+      '酉':'酉 不 会 客 · 醉 坐 颠 狂','戌':'戌 不 吃 犬 · 作 怪 上 床','亥':'亥 不 嫁 娶 · 不 利 新 郎'
+    };
+    // 煞方：日支三合局所冲之煞位（申子辰煞巳、巳酉丑煞亥、寅午戌煞申、亥卯未煞寅）
+    const SHA_FANG = {
+      '申':'西 南（申 位 · 寅 午 戌 局）','子':'东 南（巳 位 · 申 子 辰 局）','辰':'东 南（巳 位 · 申 子 辰 局）',
+      '巳':'西 北（亥 位 · 巳 酉 丑 局）','酉':'西 北（亥 位 · 巳 酉 丑 局）','丑':'西 北（亥 位 · 巳 酉 丑 局）',
+      '寅':'东 北（寅 位 · 亥 卯 未 局）','午':'西 南（申 位 · 寅 午 戌 局）','戌':'西 南（申 位 · 寅 午 戌 局）',
+      '卯':'东 北（寅 位 · 亥 卯 未 局）','未':'东 北（寅 位 · 亥 卯 未 局）','亥':'东 北（寅 位 · 亥 卯 未 局）'
+    };
+    const shaFang = SHA_FANG[todayZhi] || '—';
+    const pengzuGan = PENGZU_GAN[todayGan] || '—';
+    const pengzuZhi = PENGZU_ZHI[todayZhi] || '—';
     document.getElementById('almanacResult').innerHTML = `
       <div class="bazi-meta">
         <div class="bazi-meta-item">公历<b>${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日</b></div>
@@ -2585,15 +2660,25 @@ ${body}
         <div class="bazi-meta-item">日干支<b>${b.四柱.日柱}</b></div>
       </div>
       <div class="bazi-block">
-        <div class="bazi-block-title">冲 煞</div>
+        <div class="bazi-block-title">冲 煞 · 彭 祖 百 忌</div>
         <p style="line-height: 1.9; font-size: 14px; color: var(--ink-1); letter-spacing: 0.1em;">
-          冲 <b style="color: var(--gold-2);">${chongZhi}</b>（${chongShen}）· 煞 <b style="color: #f87171;">${chongZhi === todayZhi ? '日 冲' : '方 冲'}</b> · 彭 祖 百 忌：${l.day % 2 === 0 ? '不 可 远 行' : '可 事 贸 易'}
+          冲 <b style="color: var(--gold-2);">${chongZhi}</b>（${chongShen}）· 煞 <b style="color: #f87171;">${shaFang}</b>
         </p>
+        <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); margin-top: 10px;">
+          彭 祖 百 忌 · <b style="color: var(--gold-2);">${pengzuGan}</b> · <b style="color: var(--gold-2);">${pengzuZhi}</b>
+        </p>
+        <p style="font-size: 11px; color: var(--ink-3); margin-top: 10px;">※ 煞 方 按 日 支 三 合 局 煞 位 推 算；彭 祖 百 忌 依 传 统 干 支 歌 诀 取。</p>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">日 柱 简 评</div>
         <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">
           今 日 日 主 <b style="color: var(--gold-2);">${b.日主}</b>（${b.日主五行}），${b.日主力量}，宜 ${b.用神} 方 事。
+        </p>
+      </div>
+      <div class="bazi-block">
+        <div class="bazi-block-title">宜 忌 · 数 据 说 明</div>
+        <p style="line-height: 1.9; font-size: 12px; color: var(--ink-2);">
+          本 站 未 收 录 择 日 神 煞 与 建 除 十 二 神 库，宜 忌 一 时 无 法 按 古 法 逐 项 推 算，故 此 处 只 列 冲 煞 与 彭 祖 百 忌，不 作 虚 断。
         </p>
       </div>
     `;
@@ -2637,41 +2722,103 @@ ${body}
 
   /* ----- 26. 数字吉凶 ----- */
   const numSubmit = document.getElementById('numSubmit');
-  if (numSubmit) numSubmit.addEventListener('click', () => {
-    const v = (document.getElementById('numInput').value || '').trim();
-    if (!/^\d+$/.test(v)) {
-      document.getElementById('numResult').innerHTML = '<div class="pan-empty">请 输 入 数 字</div>';
-      return;
-    }
-    const digits = v.split('').map(Number);
-    const sum = digits.reduce((a, b) => a + b, 0);
-    // 81 数理吉凶（简化：常用 1-9 数）
-    const wugeResult = window.WUGE ? window.WUGE[sum.toString()] : null;
-    const wuxing = {'1':'金','2':'土','3':'火','4':'木','5':'土','6':'金','7':'火','8':'木','9':'火','0':'水'};
-    const stars = digits.map(d => {
-      const wx = wuxing[d] || '—';
-      return `<div style="padding: 12px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: center; min-width: 60px;">
-        <div style="font-size: 24px; color: var(--gold-2); font-weight: bold;">${d}</div>
-        <div style="font-size: 10px; color: var(--ink-3); margin-top: 4px;">${wx}</div>
-      </div>`;
-    }).join('');
-    const natureDesc = wugeResult ? (wugeResult.jx + ' · ' + (wugeResult.jj || '')) : '此 数 无 标 准 解 释，建 议 参 考 81 数 理 总 表';
-    document.getElementById('numResult').innerHTML = `
-      <div class="bazi-meta">
-        <div class="bazi-meta-item">数字串<b>${v}</b></div>
-        <div class="bazi-meta-item">数位和<b>${sum}</b></div>
-        <div class="bazi-meta-item">总五行<b>${wuxing[String(sum % 10)] || '—'}</b></div>
-      </div>
-      <div class="bazi-block">
-        <div class="bazi-block-title">逐 位 五 行</div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">${stars}</div>
-      </div>
-      <div class="bazi-block">
-        <div class="bazi-block-title">81 数 理 · 总 数 ${sum}</div>
-        <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">${natureDesc}</p>
-      </div>
-    `;
-  });
+  if (numSubmit) {
+    // window.WUGE 只有 {calc, strokeCount}，没有按数字索引的数理表；
+    // 号码分组吉凶的真数据在 window.SJ.analyze（两位一组取延年/天医/生气/六煞/五鬼/祸害/绝命）
+    let numIsMan = true;
+    const renderNumLuck = () => {
+      const box = document.getElementById('numResult');
+      if (!box) return;
+      const v = (document.getElementById('numInput').value || '').trim();
+      if (!/^\d+$/.test(v)) {
+        box.innerHTML = '<div class="pan-empty">请 输 入 数 字</div>';
+        return;
+      }
+      if (!window.SJ || typeof window.SJ.analyze !== 'function') {
+        box.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+        return;
+      }
+      const digits = v.split('').map(Number);
+      const sum = digits.reduce((a, b) => a + b, 0);
+      const wuxing = {'1':'金','2':'土','3':'火','4':'木','5':'土','6':'金','7':'火','8':'木','9':'火','0':'水'};
+      let r = null;
+      try { r = window.SJ.analyze(v, numIsMan); } catch (e) { r = null; }
+      if (!r) {
+        box.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+        return;
+      }
+      const stars = digits.map(d => {
+        const wx = wuxing[d] || '—';
+        return `<div style="padding: 12px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: center; min-width: 60px;">
+          <div style="font-size: 24px; color: var(--gold-2); font-weight: bold;">${d}</div>
+          <div style="font-size: 10px; color: var(--ink-3); margin-top: 4px;">${wx}</div>
+        </div>`;
+      }).join('');
+      const JI_STARS = ['延年','天医','生气'];
+      const XIONG_STARS = ['六煞','五鬼','祸害','绝命'];
+      const groupHtml = (r.groups || []).map((g, i) => {
+        const st = (r.groupStars || [])[i] || '';
+        const jx = JI_STARS.indexOf(st) >= 0 ? '吉' : (XIONG_STARS.indexOf(st) >= 0 ? '凶' : '');
+        const color = jx === '吉' ? 'var(--gold-2)' : (jx === '凶' ? '#ff7070' : 'var(--ink-3)');
+        return `<div style="padding: 10px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: center; min-width: 64px;">
+          <div style="font-size: 16px; color: var(--ink-0); letter-spacing: 0.1em;">${g}</div>
+          <div style="font-size: 11px; color: var(--gold-2); margin-top: 4px;">${st || '—'}</div>
+          <div style="font-size: 10px; color: ${color}; margin-top: 2px;">${jx}</div>
+        </div>`;
+      }).join('');
+      const jiangHtml = (r.results || []).map((arr, i) => {
+        const star = (r.resultsStars || [])[i] || '';
+        const jx = (r.resultsJX || [])[i] || '';
+        const type = (r.resultsType || [])[i] || '';
+        const color = jx === '吉' ? 'var(--gold-2)' : (jx === '凶' ? '#ff7070' : 'var(--ink-1)');
+        return `<div class="bazi-block">
+          <div class="bazi-block-title">${star} · ${type} · <span style="color: ${color};">${jx}</span></div>
+          <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">
+            ${(arr || []).map(line => `<div style="margin-bottom: 4px;">· ${line}</div>`).join('')}
+          </p>
+        </div>`;
+      }).join('');
+      const countHtml = Object.keys(r.count || {}).map(k => `${k} × ${r.count[k]}`).join('　·　');
+      const tailHtml = ((r.tail || []).concat(r.midTianyi || [], r.midYannian || []))
+        .map(t => `<div style="margin-bottom: 4px;">· ${t}</div>`).join('');
+      box.innerHTML = `
+        <div class="bazi-meta">
+          <div class="bazi-meta-item">数字串<b>${v}</b></div>
+          <div class="bazi-meta-item">数位和<b>${sum}</b></div>
+          <div class="bazi-meta-item">总五行<b>${wuxing[String(sum % 10)] || '—'}</b></div>
+          <div class="bazi-meta-item">起数法<b>${numIsMan ? '男（5 作 2）' : '女（5 作 8）'}</b></div>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">逐 位 五 行</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">${stars}</div>
+        </div>
+        <div class="bazi-block">
+          <div class="bazi-block-title">两 位 一 组 · 取 星</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">${groupHtml || '<div class="pan-empty">无 可 用 分 组</div>'}</div>
+          ${countHtml ? `<p style="font-size: 12px; color: var(--ink-2); margin-top: 12px;">星 数 统 计：${countHtml}</p>` : ''}
+        </div>
+        ${jiangHtml || '<div class="bazi-block"><div class="bazi-block-title">断 语</div><div class="pan-empty">此 数 无 标 准 解 释 · 建 议 参 考 81 数 理 总 表</div></div>'}
+        ${tailHtml ? `<div class="bazi-block">
+          <div class="bazi-block-title">补 零 与 伏 位 提 示</div>
+          <p style="line-height: 1.9; font-size: 12px; color: var(--ink-2);">${tailHtml}</p>
+        </div>` : ''}
+        <div style="text-align:center; margin-top: 6px;">
+          <button class="pf-submit pf-submit-sm" data-numgender="1" style="width:auto; padding: 8px 20px;">按 男 数 起 数</button>
+          <button class="pf-submit pf-submit-sm" data-numgender="0" style="width:auto; padding: 8px 20px;">按 女 数 起 数</button>
+        </div>
+        <p style="margin-top: 12px; font-size: 11px; color: var(--ink-3); line-height: 1.7;">
+          ※ 号 码 分 组 取 星 沿 用 八 星 数 字 磁 场 旧 法（男 取 5 作 2、女 取 5 作 8），属 文 化 参 考 范 畴，非 实 测 结 果。
+        </p>
+      `;
+      box.querySelectorAll('[data-numgender]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          numIsMan = btn.dataset.numgender === '1';
+          renderNumLuck();
+        });
+      });
+    };
+    numSubmit.addEventListener('click', renderNumLuck);
+  }
 
   /* ----- 27. 十二生肖速查 ----- */
   const shengxiaoGrid = document.getElementById('shengxiaoGrid');
@@ -2833,7 +2980,7 @@ ${body}
     const wxZong = wuxingTable[String(zongGe).slice(-1)] || '—';
     document.getElementById('wugeResult').innerHTML = `
       <div class="bazi-meta">
-        <div class="bazi-meta-item">姓<b>${lastDetail = lDetail}</b></div>
+        <div class="bazi-meta-item">姓<b>${lDetail}</b></div>
         <div class="bazi-meta-item">名<b>${fDetail}</b></div>
         <div class="bazi-meta-item">姓画<b>${lStrokes}</b></div>
         <div class="bazi-meta-item">名画<b>${fStrokes}</b></div>
@@ -2866,21 +3013,41 @@ ${body}
   const vedicSubmit = document.getElementById('vedicSubmit');
   if (vedicSubmit) vedicSubmit.addEventListener('click', () => {
     const v = (document.getElementById('vedicDate').value || '').trim();
-    if (!v) return;
-    const [y, m, d] = v.split('-').map(n => parseInt(n, 10));
-    // 简化：用 VEDIC 数据
-    const vedicKeys = window.VEDIC ? Object.keys(window.VEDIC) : [];
-    const idx = (y * 13 + m * 7 + d) % Math.max(1, vedicKeys.length);
-    const nakshatra = vedicKeys[idx] || '—';
-    const desc = (window.VEDIC && window.VEDIC[nakshatra]) || {};
-    document.getElementById('vedicResult').innerHTML = `
+    const box = document.getElementById('vedicResult');
+    if (!box) return;
+    if (!v) {
+      box.innerHTML = '<div class="pan-empty">请 先 选 择 出 生 日 期</div>';
+      return;
+    }
+    // window.VEDIC 是模块对象（calc / nakshatras / tithis），
+    // 星宿要用 calc() 取，不能拿 Object.keys 当星宿名
+    if (!window.VEDIC || typeof window.VEDIC.calc !== 'function') {
+      box.innerHTML = '<div class="pan-empty">星 宿 数 据 未 加 载</div>';
+      return;
+    }
+    const r = window.VEDIC.calc(v);
+    if (!r || !r.nak || !r.nak.length) {
+      box.innerHTML = '<div class="pan-empty">日 期 无 效，请 重 新 选 择</div>';
+      return;
+    }
+    const nakEn = r.nak[0], nakCn = r.nak[1], nakLord = r.nak[2];
+    box.innerHTML = `
       <div class="bazi-meta">
-        <div class="bazi-meta-item">日期<b>${y}-${m}-${d}</b></div>
-        <div class="bazi-meta-item">月宿<b>${nakshatra}</b></div>
+        <div class="bazi-meta-item">日期<b>${v}</b></div>
+        <div class="bazi-meta-item">月宿序<b>第 ${r.nak_idx} / 27 宿</b></div>
+        <div class="bazi-meta-item">太阴日序<b>第 ${r.tithi_idx} / 30 日</b></div>
       </div>
       <div class="bazi-block">
         <div class="bazi-block-title">印 度 占 星 · Nakshatra</div>
-        <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">${JSON.stringify(desc, null, 2).substring(0, 800)}</p>
+        <div style="font-size: 26px; color: var(--gold-2); margin-bottom: 10px;">${nakCn}<span style="font-size: 14px; color: var(--ink-2); margin-left: 10px;">${nakEn}</span></div>
+        <div style="line-height: 2; font-size: 13px; color: var(--ink-1);">
+          · 主 宰 星 曜：${nakLord}<br>
+          · 太 阴 日 宿：${r.tithi}<br>
+          · 太 阳 星 座：${r.sun}
+        </div>
+      </div>
+      <div style="margin-top: 14px; font-size: 11px; color: var(--ink-2); line-height: 1.8;">
+        月宿与太阴日按传统日程日数近似推算（27 日一宿 / 30 日一朔望日），非真实恒星天文实测，仅供文化参考。
       </div>
     `;
   });
@@ -2894,9 +3061,12 @@ ${body}
     const h = now.getHours();
     // 紫白九星
     const zibai = ['一白','二黑','三碧','四绿','五黄','六白','七赤','八白','九紫'];
-    // 简化算法
-    const yearStar = zibai[((y - 1864) % 9 + 9) % 9];
-    const monthStar = zibai[(yearStar.charCodeAt(0) + month - 1) % 9];
+    // 年紫白：公元 1864（甲子）起一白，每年顺推一位
+    const yearNum = ((y - 1864) % 9 + 9) % 9 + 1;
+    const yearStar = zibai[yearNum - 1];
+    // 月紫白：由年星按九星序列逐月顺推一位
+    const monthNum = ((yearNum - 1 + (month - 1)) % 9 + 9) % 9 + 1;
+    const monthStar = zibai[monthNum - 1];
     // 九宫
     const luoShu = [
       { num: 1, name: '坎', pos: '中' },
@@ -2930,54 +3100,88 @@ ${body}
       <p style="margin-top: 16px; font-size: 12px; color: var(--ink-2); line-height: 1.8;">
         紫 白 九 星 · 当 前 年 月 飞 布 状 态 · 参 考 玄 空 风 水 理 气 之 用
       </p>
+      <p style="margin-top: 8px; font-size: 11px; color: var(--ink-3); line-height: 1.8;">
+        ※ 简 化 排 法：年 紫 白 自 1864 年（甲 子）起 一 白 逐 年 顺 推；月 紫 白 由 年 星 按 九 星 序 列 逐 月 顺 推。未 按 上 中 下 元 与 阴 阳 遁 分 别 排 紫 白，勿 与 三 元 玄 空 全 盘 混 用。
+      </p>
     `;
   });
 
   /* ----- 31. 六十四卦详解 ----- */
-  if (window.HEXAGRAMS) {
+  // 数据源：assets/data/hexagrams.js → window.HEXA.HEXAGRAMS（64 项数组：name/code/upperTrigram/lowerTrigram/element/nature）
+  const HEX_LIST = (window.HEXA && Array.isArray(window.HEXA.HEXAGRAMS)) ? window.HEXA.HEXAGRAMS : null;
+  const YAO_POS = ['初爻','二爻','三爻','四爻','五爻','上爻'];
+  function hexShortName(name) {
+    // 「乾为天」→ 乾；「风天小畜」→ 小畜（去掉前面两个卦名）
+    if (!name) return '';
+    return name.indexOf('为') > 0 ? name.slice(0, name.indexOf('为')) : name.slice(2);
+  }
+  {
     const hexSearch = document.getElementById('hexSearch');
     const hexResult = document.getElementById('hexagramsResult');
-    function renderHexagrams(filter) {
-      const names = Object.keys(window.HEXAGRAMS);
-      const filtered = filter ? names.filter(n => n.includes(filter)) : names;
-      const items = filtered.slice(0, 60).map(n => {
-        const lines = window.HEXAGRAMS[n] || [];
-        return `<div class="hex-card" data-name="${n}">
-          <div class="hex-name">${n}</div>
-          <div class="hex-lines">${lines.length} 爻</div>
-        </div>`;
-      }).join('');
-      hexResult.innerHTML = `
-        <div class="hex-grid">${items || '<div class="pan-empty">未 找 到 匹 配 的 卦</div>'}</div>
-        <div id="hexDetail" style="margin-top: 20px; display: none;"></div>
-      `;
-      hexResult.querySelectorAll('.hex-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const n = card.dataset.name;
-          const lines = window.HEXAGRAMS[n] || [];
-          const detail = document.getElementById('hexDetail');
-          detail.style.display = 'block';
-          detail.innerHTML = `<div class="bazi-block">
-            <div class="bazi-block-title">${n}</div>
-            <ol style="padding-left: 24px; line-height: 1.9; font-size: 13px; color: var(--ink-1);">
-              ${lines.map(l => `<li>${l}</li>`).join('')}
-            </ol>
-          </div>`;
-          detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!hexResult) {
+      // 无容器则不渲染
+    } else if (!HEX_LIST) {
+      hexResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+    } else {
+      function renderHexagrams(filter) {
+        const f = (filter || '').trim();
+        const filtered = f ? HEX_LIST.filter(h =>
+          (h.name || '').indexOf(f) >= 0 ||
+          (h.upperTrigram || '').indexOf(f) >= 0 ||
+          (h.lowerTrigram || '').indexOf(f) >= 0 ||
+          (h.element || '').indexOf(f) >= 0 ||
+          (h.nature || '').indexOf(f) >= 0 ||
+          (h.code || '').indexOf(f) >= 0
+        ) : HEX_LIST;
+        const items = filtered.map(h => `<div class="hex-card" data-code="${h.code}">
+          <div class="hex-name">${h.name}</div>
+          <div class="hex-lines">${h.upperTrigram} 上 · ${h.lowerTrigram} 下 · ${h.element} · ${h.nature}</div>
+        </div>`).join('');
+        hexResult.innerHTML = `
+          <div class="hex-grid">${items || '<div class="pan-empty">未 找 到 匹 配 的 卦</div>'}</div>
+          <div id="hexDetail" style="margin-top: 20px; display: none;"></div>
+        `;
+        hexResult.querySelectorAll('.hex-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const code = card.dataset.code;
+            const h = HEX_LIST.find(x => x.code === code);
+            if (!h) return;
+            const detail = document.getElementById('hexDetail');
+            // code 自初爻至上爻，1 = 阳
+            const yao = h.code.split('').map((c, i) => ({ pos: YAO_POS[i], yang: c === '1' })).reverse();
+            detail.style.display = 'block';
+            detail.innerHTML = `<div class="bazi-block">
+              <div class="bazi-block-title">${h.name}</div>
+              <div class="bazi-meta">
+                <div class="bazi-meta-item">上卦<b>${h.upperTrigram}</b></div>
+                <div class="bazi-meta-item">下卦<b>${h.lowerTrigram}</b></div>
+                <div class="bazi-meta-item">卦画<b>${h.code}</b></div>
+                <div class="bazi-meta-item">卦性<b>${h.nature}</b></div>
+                <div class="bazi-meta-item">五行<b>${h.element}</b></div>
+              </div>
+              <div style="margin-top: 12px; font-size: 13px; color: var(--ink-1); line-height: 2;">
+                ${yao.map(y => `<div>${y.pos} · ${y.yang ? '阳 ━━━━━━' : '阴 ━ ━ ━'}</div>`).join('')}
+              </div>
+              <p style="margin-top: 12px; font-size: 11px; color: var(--ink-3); line-height: 1.8;">
+                ※ 本 站 收 录 的 六 十 四 卦 数 据 仅 含 卦 名、卦 画、上下 卦、五 行 与 卦 性；卦 辞、象 辞、爻 辞 原 文 及 白 话 译 义 尚 未 收 录，故 此 处 不 作 拼 凑。
+              </p>
+            </div>`;
+            detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
         });
-      });
-    }
-    if (hexSearch) {
-      hexSearch.addEventListener('input', () => renderHexagrams(hexSearch.value.trim()));
+      }
+      if (hexSearch) hexSearch.addEventListener('input', () => renderHexagrams(hexSearch.value));
       renderHexagrams('');
     }
   }
 
   /* ----- 32. 64卦现代详解（lite） ----- */
   const hexModernList = document.getElementById('hexModernList');
+  const hexModernResult = document.getElementById('hexModernResult');
   if (hexModernList) hexModernList.addEventListener('click', () => {
-    if (!window.HEXAGRAMS) return;
-    const names = Object.keys(window.HEXAGRAMS);
+    if (!hexModernResult) return;
+    if (!HEX_LIST) { hexModernResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; return; }
+    const names = HEX_LIST;
     // 64 卦现代要义（基础版）
     const modernDesc = {
       '乾': '自 强 不 息 · 天 行 健 · 君 子 以 奋 斗',
@@ -3045,80 +3249,139 @@ ${body}
       '既济': '事 已 成 就 · 水 火 相 交 · 君 子 以 思 患 而 豫 防',
       '未济': '事 未 完 成 · 火 水 相 离 · 君 子 以 慎 辨 物 居 方'
     };
-    const items = names.map(n => {
-      const d = modernDesc[n] || '现代 详 解 需 参 考 64 卦 现 代 应 用 文 献';
-      return `<div class="hex-card" data-name="${n}">
-        <div class="hex-name">${n}</div>
-        <div class="hex-lines">${d}</div>
+    const items = names.map(h => {
+      const short = hexShortName(h.name);
+      const d = modernDesc[short] || modernDesc[short.replace('遯', '遁')] || '现 代 详 解 需 参 考 64 卦 现 代 应 用 文 献';
+      return `<div class="hex-card" data-code="${h.code}">
+        <div class="hex-name">${h.name}</div>
+        <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${d}</div>
       </div>`;
     }).join('');
-    document.getElementById('hexModernResult').innerHTML = `<div class="hex-grid">${items}</div>`;
+    hexModernResult.innerHTML = `<div class="hex-grid">${items}</div>
+      <div id="hexModernDetail" style="margin-top: 20px; display: none;"></div>`;
+    hexModernResult.querySelectorAll('.hex-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const h = HEX_LIST.find(x => x.code === card.dataset.code);
+        if (!h) return;
+        const short = hexShortName(h.name);
+        const d = modernDesc[short] || modernDesc[short.replace('遯', '遁')] || '现 代 详 解 需 参 考 64 卦 现 代 应 用 文 献';
+        const detail = document.getElementById('hexModernDetail');
+        detail.style.display = 'block';
+        detail.innerHTML = `<div class="bazi-block">
+          <div class="bazi-block-title">${h.name} · 现 代 要 义</div>
+          <div class="bazi-meta">
+            <div class="bazi-meta-item">上卦<b>${h.upperTrigram}</b></div>
+            <div class="bazi-meta-item">下卦<b>${h.lowerTrigram}</b></div>
+            <div class="bazi-meta-item">卦画<b>${h.code}</b></div>
+            <div class="bazi-meta-item">卦性<b>${h.nature}</b></div>
+          </div>
+          <p style="line-height: 2; font-size: 14px; color: var(--gold-2); margin-top: 12px; letter-spacing: 0.1em;">${d}</p>
+          <p style="margin-top: 12px; font-size: 11px; color: var(--ink-3); line-height: 1.8;">
+            ※ 本 条 为 卦 名 + 象 义 要 义 提 要；事 业、感 情、决 策 等 现 代 场 景 化 详 解 尚 未 收 录 完 整 文 本，故 只 呈 要 义，不 作 扩 写。
+          </p>
+        </div>`;
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
   });
 
   /* ----- 33. 周公解梦 ----- */
-  if (window.DREAM) {
+  // 数据源：assets/data/dream.js → window.DREAMS（数组，每项 {k:[梦象别名], z:解梦, p:心理解读}）
+  const DREAM_LIST = Array.isArray(window.DREAMS) ? window.DREAMS : null;
+  {
     const dreamSearch = document.getElementById('dreamSearch');
     const dreamResult = document.getElementById('dreamResult');
-    function renderDreams(filter) {
-      const keys = Object.keys(window.DREAM);
-      const filtered = filter ? keys.filter(k => k.includes(filter) || (window.DREAM[k] && window.DREAM[k].includes(filter))) : keys;
-      const items = filtered.slice(0, 30).map(k => {
-        const val = window.DREAM[k];
-        return `<div class="hex-card" data-key="${k}">
-          <div class="hex-name">${k}</div>
-          <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${typeof val === 'string' ? val.substring(0, 50) + (val.length > 50 ? '...' : '') : '查 看'}</div>
-        </div>`;
-      }).join('');
-      dreamResult.innerHTML = `<div class="hex-grid">${items || '<div class="pan-empty">未 找 到 匹 配 的 梦 象</div>'}</div>
-        <div id="dreamDetail" style="margin-top: 20px; display: none;"></div>`;
-      dreamResult.querySelectorAll('.hex-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const k = card.dataset.key;
-          const val = window.DREAM[k];
-          const detail = document.getElementById('dreamDetail');
-          detail.style.display = 'block';
-          detail.innerHTML = `<div class="bazi-block">
-            <div class="bazi-block-title">${k}</div>
-            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${val}</p>
+    if (!dreamResult) {
+      // 无容器则不渲染
+    } else if (!DREAM_LIST) {
+      dreamResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+    } else {
+      function renderDreams(filter) {
+        const f = (filter || '').trim();
+        const filtered = f ? DREAM_LIST.map((d, i) => ({ d, i })).filter(({ d }) => {
+          const kw = Array.isArray(d.k) ? d.k.join('') : String(d.k || '');
+          return kw.indexOf(f) >= 0 || (d.z || '').indexOf(f) >= 0 || (d.p || '').indexOf(f) >= 0;
+        }) : DREAM_LIST.map((d, i) => ({ d, i }));
+        const items = filtered.map(({ d, i }) => {
+          const kw = Array.isArray(d.k) ? d.k : [d.k];
+          const name = kw.filter(Boolean).join(' · ');
+          const z = typeof d.z === 'string' ? d.z : '';
+          const brief = z.substring(0, 46) + (z.length > 46 ? '...' : '');
+          return `<div class="hex-card" data-idx="${i}">
+            <div class="hex-name">${name}</div>
+            <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${brief || '查 看'}</div>
           </div>`;
-          detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }).join('');
+        dreamResult.innerHTML = `<div class="hex-grid">${items || '<div class="pan-empty">未 找 到 匹 配 的 梦 象</div>'}</div>
+        <div id="dreamDetail" style="margin-top: 20px; display: none;"></div>`;
+        dreamResult.querySelectorAll('.hex-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const d = DREAM_LIST[parseInt(card.dataset.idx, 10)];
+            if (!d) return;
+            const kw = Array.isArray(d.k) ? d.k : [d.k];
+            const detail = document.getElementById('dreamDetail');
+            detail.style.display = 'block';
+            detail.innerHTML = `<div class="bazi-block">
+              <div class="bazi-block-title">${kw.filter(Boolean).join(' · ')}</div>
+              <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${d.z || ''}</p>
+              ${d.p ? `<p style="line-height: 1.9; font-size: 12px; color: var(--ink-2); margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);">心 理 视 角：${d.p}</p>` : ''}
+            </div>`;
+            detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
         });
-      });
-    }
-    if (dreamSearch) {
-      dreamSearch.addEventListener('input', () => renderDreams(dreamSearch.value.trim()));
+      }
+      if (dreamSearch) dreamSearch.addEventListener('input', () => renderDreams(dreamSearch.value));
       renderDreams('');
     }
   }
 
   /* ----- 34. 十神详解 ----- */
-  if (window.SJ) {
+  // 数据源：assets/data/shishishen.js → window.SHISHEN（十神条目字典）。
+  // 该文件此前未在页面中引入，这里按需补载一次（静态资源，无构建、无新依赖）。
+  {
     const shishenResult = document.getElementById('shishenResult');
-    if (shishenResult) {
-      const sjKeys = Object.keys(window.SJ);
-      const items = sjKeys.map(k => {
-        const val = window.SJ[k];
-        const short = typeof val === 'string' ? val.substring(0, 100) + (val.length > 100 ? '...' : '') : '';
+    const renderShishen = () => {
+      const box = document.getElementById('shishenResult');
+      if (!box) return;
+      if (!window.SHISHEN || typeof window.SHISHEN !== 'object') {
+        box.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+        return;
+      }
+      const keys = Object.keys(window.SHISHEN);
+      const items = keys.map(k => {
+        const val = typeof window.SHISHEN[k] === 'string' ? window.SHISHEN[k] : '';
+        const short = val.substring(0, 90) + (val.length > 90 ? '...' : '');
         return `<div class="hex-card" data-key="${k}">
           <div class="hex-name">${k}</div>
-          <div class="hex-lines" style="font-size: 11px;">${short}</div>
+          <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${short}</div>
         </div>`;
       }).join('');
-      shishenResult.innerHTML = `<div class="hex-grid">${items}</div>
-        <div id="sjDetail" style="margin-top: 20px; display: none;"></div>`;
-      shishenResult.querySelectorAll('.hex-card').forEach(card => {
+      box.innerHTML = `<div class="hex-grid">${items || '<div class="pan-empty">该模块数据未加载</div>'}</div>
+        <div id="shishenDetail" style="margin-top: 20px; display: none;"></div>`;
+      box.querySelectorAll('.hex-card').forEach(card => {
         card.addEventListener('click', () => {
           const k = card.dataset.key;
-          const val = window.SJ[k];
-          const detail = document.getElementById('sjDetail');
+          const detail = document.getElementById('shishenDetail');
           detail.style.display = 'block';
           detail.innerHTML = `<div class="bazi-block">
             <div class="bazi-block-title">十 神 · ${k}</div>
-            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${val}</p>
+            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${window.SHISHEN[k] || ''}</p>
           </div>`;
           detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
       });
+    };
+    if (!shishenResult) {
+      // 无容器则不渲染
+    } else if (window.SHISHEN) {
+      renderShishen();
+    } else {
+      shishenResult.innerHTML = '<div class="pan-empty">正 在 加 载 十 神 数 据...</div>';
+      const tag = document.createElement('script');
+      tag.src = 'assets/data/shishishen.js';
+      tag.onload = renderShishen;
+      tag.onerror = () => { shishenResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; };
+      document.head.appendChild(tag);
     }
   }
 
@@ -3300,24 +3563,42 @@ ${body}
       }
       function showText() {
         currentType = 'text';
-        const keys = Object.keys(window.XIANGSHU);
-        const items = keys.map(k => {
-          const val = window.XIANGSHU[k];
-          const short = typeof val === 'string' ? val.substring(0, 80) + (val.length > 80 ? '...' : '') : '';
-          return `<div class="hex-card" data-key="${k}">
-            <div class="hex-name">${k}</div>
-            <div class="hex-lines" style="font-size: 11px;">${short}</div>
+        // window.XIANGSHU = { FACE_GROUPS: [{title, items:[{k:[], t}]}], PALM_GROUPS: [...] }
+        const groups = []
+          .concat((window.XIANGSHU && window.XIANGSHU.FACE_GROUPS) || [])
+          .concat((window.XIANGSHU && window.XIANGSHU.PALM_GROUPS) || []);
+        if (!groups.length) {
+          display.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+          detail.innerHTML = '';
+          return;
+        }
+        const sections = groups.map((g, gi) => {
+          const items = (g.items || []).map((it, ii) => {
+            const kw = Array.isArray(it.k) ? it.k : [it.k];
+            const name = kw.filter(Boolean).join(' · ');
+            const t = it.t || '';
+            const short = t.substring(0, 80) + (t.length > 80 ? '...' : '');
+            return `<div class="hex-card" data-g="${gi}" data-i="${ii}">
+              <div class="hex-name">${name}</div>
+              <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${short}</div>
+            </div>`;
+          }).join('');
+          return `<div style="margin-bottom: 18px;">
+            <div class="bazi-block-title" style="margin-bottom: 10px;">${g.title || ''}</div>
+            <div class="hex-grid">${items}</div>
           </div>`;
         }).join('');
-        display.innerHTML = `<div class="hex-grid">${items}</div>`;
+        display.innerHTML = sections;
         detail.innerHTML = '';
         display.querySelectorAll('.hex-card').forEach(card => {
           card.addEventListener('click', () => {
-            const k = card.dataset.key;
-            const val = window.XIANGSHU[k];
+            const g = groups[parseInt(card.dataset.g, 10)];
+            const it = g && (g.items || [])[parseInt(card.dataset.i, 10)];
+            if (!it) return;
+            const kw = Array.isArray(it.k) ? it.k : [it.k];
             detail.innerHTML = `<div class="bazi-block">
-              <div class="bazi-block-title">面 相 · ${k}</div>
-              <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${val}</p>
+              <div class="bazi-block-title">${g.title || ''} · ${kw.filter(Boolean).join(' · ')}</div>
+              <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${it.t || ''}</p>
             </div>`;
           });
         });
@@ -3373,70 +3654,179 @@ ${body}
   }
 
   /* ----- 38. 基础知识宝典 ----- */
-  if (window.BASICS) {
+  // window.BASICS = { GROUPS: [{title, items:[{k:[词条], t:释义}]}] }
+  {
     const basicsResult = document.getElementById('basicsResult');
-    if (basicsResult) {
-      const sections = Object.entries(window.BASICS);
-      const items = sections.map(([k, v]) => {
-        const short = typeof v === 'string' ? v.substring(0, 200) : '';
-        return `<div class="hex-card" data-key="${k}">
-          <div class="hex-name">${k}</div>
-          <div class="hex-lines" style="font-size: 11px;">${short}...</div>
+    if (!basicsResult) {
+      // 无容器则不渲染
+    } else if (!window.BASICS || !Array.isArray(window.BASICS.GROUPS)) {
+      basicsResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+    } else {
+      const groups = window.BASICS.GROUPS;
+      const sections = groups.map((g, gi) => {
+        const items = (g.items || []).map((it, ii) => {
+          const kw = Array.isArray(it.k) ? it.k : [it.k];
+          const name = kw.filter(Boolean).join(' · ');
+          const t = it.t || '';
+          const short = t.substring(0, 100) + (t.length > 100 ? '...' : '');
+          return `<div class="hex-card" data-g="${gi}" data-i="${ii}">
+            <div class="hex-name">${name}</div>
+            <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${short}</div>
+          </div>`;
+        }).join('');
+        return `<div style="margin-bottom: 18px;">
+          <div class="bazi-block-title" style="margin-bottom: 10px;">${g.title || ''}</div>
+          <div class="hex-grid">${items}</div>
         </div>`;
       }).join('');
-      basicsResult.innerHTML = `<div class="hex-grid">${items}</div>
+      basicsResult.innerHTML = `${sections}
         <div id="basicsDetail" style="margin-top: 20px; display: none;"></div>`;
       basicsResult.querySelectorAll('.hex-card').forEach(card => {
         card.addEventListener('click', () => {
-          const k = card.dataset.key;
-          const v = window.BASICS[k];
+          const g = groups[parseInt(card.dataset.g, 10)];
+          const it = g && (g.items || [])[parseInt(card.dataset.i, 10)];
+          if (!it) return;
+          const kw = Array.isArray(it.k) ? it.k : [it.k];
           const detail = document.getElementById('basicsDetail');
           detail.style.display = 'block';
           detail.innerHTML = `<div class="bazi-block">
-            <div class="bazi-block-title">${k}</div>
-            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${v}</p>
+            <div class="bazi-block-title">${g.title || ''} · ${kw.filter(Boolean).join(' · ')}</div>
+            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${it.t || ''}</p>
           </div>`;
+          detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
       });
     }
   }
 
   /* ----- 39-42. 奇门深库 ----- */
+  // 数据源：assets/data/qimenjibing.js → window.QIMEN_JIBING
+  //   { 八卦: {宫: {干: {干+干: 释义}}}, 八门: {名: 文}, 九星: {名: 文}, 八神: {名: 文}, 疾病参考: {名: 文} }
+  // 数据源：assets/data/qimenkown.js → window.QIMEN_KNOW { GROUPS: [{title, items:[{k:[], t}]}] }
+  function qimenFlatGroup(obj, label) {
+    const src = obj || {};
+    return {
+      title: label,
+      cards: Object.keys(src).map(k => {
+        const v = typeof src[k] === 'string' ? src[k] : '';
+        return {
+          name: k,
+          text: v.substring(0, 90) + (v.length > 90 ? '...' : ''),
+          detail: `<div class="bazi-block-title">${label} · ${k}</div>
+            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${v}</p>`
+        };
+      })
+    };
+  }
   function showQimenDeep(type) {
     const result = document.getElementById('qimenDeepResult');
     if (!result) return;
-    const sources = {
-      'pattern': { title: '奇 门 格 局 要 览', data: window.QIMENJIBING || {} },
-      'xing': { title: '奇 门 星 门 神 全 解', data: window.QIMENKOWN || {} },
-      'kang': { title: '奇 门 十 干 克 应', data: window.QIMENKOWN || {} },
-      'disease': { title: '奇 门 疾 病 参 考', data: window.QIMENJIBING || {} }
-    };
-    const s = sources[type];
-    if (!s) return;
-    const keys = Object.keys(s.data);
-    const items = keys.map(k => {
-      const v = s.data[k];
-      const short = typeof v === 'string' ? v.substring(0, 100) + (v.length > 100 ? '...' : '') : '';
-      return `<div class="hex-card" data-key="${k}">
-        <div class="hex-name">${k}</div>
-        <div class="hex-lines" style="font-size: 11px;">${short}</div>
-      </div>`;
-    }).join('');
+    const jb = window.QIMEN_JIBING || null;
+    const qk = window.QIMEN_KNOW || null;
+    let title = '';
+    const groups = [];
+    const bagua = jb ? (jb['八卦'] || null) : null;
+    if (type === 'pattern') {
+      title = '奇 门 格 局 要 览';
+      if (!bagua) { result.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; return; }
+      groups.push({
+        title: '八 宫 · 十 干 象 意',
+        cards: Object.keys(bagua).map(gong => {
+          const ganMap = bagua[gong] || {};
+          const ganKeys = Object.keys(ganMap);
+          const body = ganKeys.map(gan => {
+            const combos = ganMap[gan] || {};
+            const lines = Object.keys(combos).map(k =>
+              `<div style="margin-bottom: 4px;">· <b style="color: var(--gold-2);">${k}</b>　${combos[k]}</div>`).join('');
+            return `<div style="margin-bottom: 12px;">
+              <div style="font-size: 13px; color: var(--gold-2); margin-bottom: 4px;">${gan}（落 ${gong} 宫）</div>
+              <p style="line-height: 1.8; font-size: 12px; color: var(--ink-1);">${lines}</p>
+            </div>`;
+          }).join('');
+          return {
+            name: gong + ' 宫',
+            text: '十 干：' + ganKeys.join(' '),
+            detail: `<div class="bazi-block-title">${gong} 宫 · 十 干 象 意</div>${body}`
+          };
+        })
+      });
+    } else if (type === 'xing') {
+      title = '奇 门 星 门 神 全 解';
+      if (jb) {
+        groups.push(qimenFlatGroup(jb['八门'], '八 门'));
+        groups.push(qimenFlatGroup(jb['九星'], '九 星'));
+        groups.push(qimenFlatGroup(jb['八神'], '八 神'));
+      }
+      if (qk && Array.isArray(qk.GROUPS)) {
+        const cards = [];
+        qk.GROUPS.forEach(g => {
+          (g.items || []).forEach(it => {
+            const kw = Array.isArray(it.k) ? it.k : [it.k];
+            const t = it.t || '';
+            cards.push({
+              name: kw.filter(Boolean).join(' · '),
+              text: t.substring(0, 90) + (t.length > 90 ? '...' : ''),
+              detail: `<div class="bazi-block-title">${g.title || '奇 门 基 础'} · ${kw.filter(Boolean).join(' · ')}</div>
+                <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${t}</p>`
+            });
+          });
+        });
+        groups.push({ title: '奇 门 基 础', cards });
+      }
+      if (!groups.length) { result.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; return; }
+    } else if (type === 'kang') {
+      title = '奇 门 十 干 克 应';
+      if (!bagua) { result.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; return; }
+      const gongKeys = Object.keys(bagua);
+      const ganKeys = gongKeys.length ? Object.keys(bagua[gongKeys[0]] || {}) : [];
+      groups.push({
+        title: '按 干 查 八 宫',
+        cards: ganKeys.map(gan => {
+          const body = gongKeys.map(gong => {
+            const combos = (bagua[gong] || {})[gan];
+            if (!combos) return '';
+            const lines = Object.keys(combos).map(k =>
+              `<div style="margin-bottom: 3px;">· <b style="color: var(--gold-2);">${k}</b>　${combos[k]}</div>`).join('');
+            return `<div style="margin-bottom: 10px;">
+              <div style="font-size: 12px; color: var(--gold-2);">${gong} 宫</div>
+              <p style="line-height: 1.8; font-size: 12px; color: var(--ink-1);">${lines}</p>
+            </div>`;
+          }).join('');
+          return {
+            name: gan,
+            text: '八 宫 合 应',
+            detail: `<div class="bazi-block-title">${gan} · 八 宫 合 应</div>${body}`
+          };
+        })
+      });
+    } else if (type === 'disease') {
+      title = '奇 门 疾 病 参 考';
+      if (!jb || !jb['疾病参考']) { result.innerHTML = '<div class="pan-empty">该模块数据未加载</div>'; return; }
+      groups.push(qimenFlatGroup(jb['疾病参考'], '疾 病 参 考'));
+    } else {
+      return;
+    }
+    const cardsHtml = groups.map((g, gi) => `<div style="margin-bottom: 18px;">
+        <div class="bazi-block-title" style="margin-bottom: 10px;">${g.title}</div>
+        <div class="hex-grid">${g.cards.map((c, i) => `<div class="hex-card" data-g="${gi}" data-i="${i}">
+          <div class="hex-name">${c.name}</div>
+          <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${c.text}</div>
+        </div>`).join('')}</div>
+      </div>`).join('');
     result.innerHTML = `<div class="bazi-block">
-      <div class="bazi-block-title">${s.title}</div>
-      <div class="hex-grid">${items}</div>
+      <div class="bazi-block-title">${title}</div>
+      ${cardsHtml}
     </div>
     <div id="qimenDeepDetail" style="margin-top: 20px; display: none;"></div>`;
     result.querySelectorAll('.hex-card').forEach(card => {
       card.addEventListener('click', () => {
-        const k = card.dataset.key;
-        const v = s.data[k];
+        const g = groups[parseInt(card.dataset.g, 10)];
+        const c = g && g.cards[parseInt(card.dataset.i, 10)];
+        if (!c) return;
         const detail = document.getElementById('qimenDeepDetail');
         detail.style.display = 'block';
-        detail.innerHTML = `<div class="bazi-block">
-          <div class="bazi-block-title">${k}</div>
-          <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${v}</p>
-        </div>`;
+        detail.innerHTML = `<div class="bazi-block">${c.detail}</div>`;
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     });
   }
@@ -3486,29 +3876,50 @@ ${body}
   if (qimenDiseaseBtn) qimenDiseaseBtn.addEventListener('click', () => showQimenDeep('disease'));
 
   /* ----- 43. 小六壬详解 ----- */
-  if (window.X6REN_INFO) {
+  // window.X6REN_INFO = { palaces:{宫:[文,文]}, gods:{名:文}, stars:{名:文}, liuqins:{名:文} }
+  {
     const result = document.getElementById('x6renDetailResult');
-    if (result) {
-      const keys = Object.keys(window.X6REN_INFO);
-      const items = keys.map(k => {
-        const v = window.X6REN_INFO[k];
-        const short = typeof v === 'string' ? v.substring(0, 100) + (v.length > 100 ? '...' : '') : '';
-        return `<div class="hex-card" data-key="${k}">
-          <div class="hex-name">${k}</div>
-          <div class="hex-lines" style="font-size: 11px;">${short}</div>
+    if (!result) {
+      // 无容器则不渲染
+    } else if (!window.X6REN_INFO) {
+      result.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+    } else {
+      const info = window.X6REN_INFO;
+      const groups = [
+        { title: '六 宫 掌 诀', src: info.palaces },
+        { title: '六 神', src: info.gods },
+        { title: '六 星', src: info.stars },
+        { title: '六 亲', src: info.liuqins }
+      ].filter(g => g.src && typeof g.src === 'object');
+      const sections = groups.map((g, gi) => {
+        const items = Object.keys(g.src).map((k, i) => {
+          const v = g.src[k];
+          const text = Array.isArray(v) ? v.join(' ') : (typeof v === 'string' ? v : '');
+          const short = text.substring(0, 90) + (text.length > 90 ? '...' : '');
+          return `<div class="hex-card" data-g="${gi}" data-i="${i}">
+            <div class="hex-name">${k}</div>
+            <div class="hex-lines" style="font-size: 11px; line-height: 1.6;">${short}</div>
+          </div>`;
+        }).join('');
+        return `<div style="margin-bottom: 18px;">
+          <div class="bazi-block-title" style="margin-bottom: 10px;">${g.title}</div>
+          <div class="hex-grid">${items}</div>
         </div>`;
       }).join('');
-      result.innerHTML = `<div class="hex-grid">${items}</div>
+      result.innerHTML = `${sections}
         <div id="x6renDeepDetail" style="margin-top: 20px; display: none;"></div>`;
       result.querySelectorAll('.hex-card').forEach(card => {
         card.addEventListener('click', () => {
-          const k = card.dataset.key;
-          const v = window.X6REN_INFO[k];
+          const g = groups[parseInt(card.dataset.g, 10)];
+          if (!g) return;
+          const k = Object.keys(g.src)[parseInt(card.dataset.i, 10)];
+          const v = g.src[k];
+          const text = Array.isArray(v) ? v.join('\n') : (typeof v === 'string' ? v : '');
           const detail = document.getElementById('x6renDeepDetail');
           detail.style.display = 'block';
           detail.innerHTML = `<div class="bazi-block">
-            <div class="bazi-block-title">小 六 壬 · ${k}</div>
-            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${typeof v === 'string' ? v : JSON.stringify(v, null, 2)}</p>
+            <div class="bazi-block-title">${g.title} · ${k}</div>
+            <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${text}</p>
           </div>`;
         });
       });
@@ -3551,21 +3962,36 @@ ${body}
   }
 
   /* ----- 45. 黑哥命理精要 ----- */
-  if (window.HEIGE) {
+  // 数据源：assets/data/heige_duanyu.js → window.HEIGE_DUANYU（分类 → 断语条目数组 {t,s,src,tip}）
+  {
     const heigeResult = document.getElementById('heigeResult');
-    if (heigeResult) {
-      const keys = Object.keys(window.HEIGE);
+    if (!heigeResult) {
+      // 无容器则不渲染
+    } else if (!window.HEIGE_DUANYU) {
+      heigeResult.innerHTML = '<div class="pan-empty">该模块数据未加载</div>';
+    } else {
+      const data = window.HEIGE_DUANYU;
+      const keys = Object.keys(data);
+      const renderHeige = (k) => {
+        const list = Array.isArray(data[k]) ? data[k] : [];
+        const items = list.map(it => `<div class="bazi-block" style="margin-top: 14px;">
+          <div class="bazi-block-title">${it.t || ''}</div>
+          <p style="line-height: 1.9; font-size: 13px; color: var(--ink-1);">${it.s || ''}</p>
+          ${it.tip ? `<p style="line-height: 1.8; font-size: 12px; color: var(--ink-2); margin-top: 8px;">推 断 要 点：${it.tip}</p>` : ''}
+          ${it.src ? `<p style="font-size: 11px; color: var(--ink-3); margin-top: 6px;">出 处：${it.src}</p>` : ''}
+        </div>`).join('');
+        return items || '<div class="pan-empty">该 分 类 暂 无 条 目</div>';
+      };
       const tabs = keys.map((k, i) => `<button class="spread-tab ${i===0?'active':''}" data-heige="${k}">${k}</button>`).join('');
-      const firstKey = keys[0];
-      const content = `<div class="bazi-block" style="margin-top: 16px;">${(window.HEIGE[firstKey] || '').substring(0, 5000)}</div>`;
       heigeResult.innerHTML = `<div class="spread-tabs" style="justify-content: center; margin: 20px 0;">${tabs}</div>
-        <div id="heigeContent">${content}</div>`;
+        <div id="heigeContent">${renderHeige(keys[0])}</div>`;
       heigeResult.querySelectorAll('[data-heige]').forEach(btn => {
         btn.addEventListener('click', () => {
           heigeResult.querySelectorAll('[data-heige]').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const k = btn.dataset.heige;
-          document.getElementById('heigeContent').innerHTML = `<div class="bazi-block"><p style="line-height: 1.9; font-size: 13px; color: var(--ink-1); white-space: pre-line;">${(window.HEIGE[k] || '').substring(0, 5000)}</p></div>`;
+          const box = document.getElementById('heigeContent');
+          if (box) box.innerHTML = renderHeige(k);
         });
       });
     }
