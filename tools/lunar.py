@@ -4,10 +4,19 @@
 站内 51 个模块的农历结果都来自这份 JS，本模块与它保持逐字段一致，
 由 scripts/check_engines.py + tools/engine_vectors.json 门禁守护。
 
-对应 JS：jdFromGregorian / lunarMonthDays / leapMonth / lunarYearDays /
-leapDays / ganZhiOf / solarToLunar
+对应 JS：jdFromGregorian / jdToGregorian / lunarMonthDays / leapMonth /
+lunarYearDays / leapDays / ganZhiOf / solarToLunar / LUNAR_RANGE
+
+【范围守卫】
+站内农历表只覆盖 1900-01-31 ~ 2101-01-28（BASE_JD ~ LUNAR_TABLE_END_JD）。
+超出覆盖范围的公历日期，`solar_to_lunar` 一律返回 None（对应 JS 返回 null），
+不予编造：
+  · 表头之前（如 1900-01-01）→ offset 为负，会算出「初一 −29 日」这种负日；
+  · 表尾之后（如 2101-01-29 起）→ LUNAR_INFO 已无该年数据，会按「348 天年 +
+    每月 29 天」凭空造出一套**不存在的农历**（实测 2101-02-01 被算成 2101 正月初四）。
+两者都会污染紫微命宫 / 称骨骨重 / 万年历，必须明说「不在覆盖范围」而不是硬算。
 """
-from typing import Dict
+from typing import Dict, Optional
 
 # 1900-2100 年农历数据表（bit16-4: 每月大小，bit4-0: 闰月月份，bit16: 闰月大小）
 LUNAR_INFO = [
@@ -47,6 +56,21 @@ def jd_from_gregorian(year: int, month: int, day: int) -> int:
     y = year + 4800 - a
     m = month + 12 * a - 3
     return (day + (153 * m + 2) // 5 + 365 * y + y // 4 - y // 100 + y // 400 - 32045)
+
+
+def jd_to_gregorian(jd: int) -> Dict[str, int]:
+    """儒略日（JDN）→ 公历。对应 JS `jdToGregorian`（整数除法向下取整）。"""
+    a = jd + 32044
+    b = (4 * a + 3) // 146097
+    c = a - (146097 * b) // 4
+    d = (4 * c + 3) // 1461
+    e = c - (1461 * d) // 4
+    m = (5 * e + 2) // 153
+    return {
+        'year': 100 * b + d - 4800 + m // 10,
+        'month': m + 3 - 12 * (m // 10),
+        'day': e - (153 * m + 2) // 5 + 1,
+    }
 
 
 def _info(year: int) -> int:
@@ -100,13 +124,47 @@ def gan_zhi_of(year: int) -> str:
     return tg + dz
 
 
-def solar_to_lunar(year: int, month: int, day: int) -> Dict[str, object]:
+# 站内农历表覆盖的最后一天（JDN）：累加 1900–2100 各农历年的天数。
+# 对应 JS `LUNAR_TABLE_END_JD`。
+LUNAR_TABLE_END_JD = BASE_JD + sum(
+    lunar_year_days(y) for y in range(1900, 1900 + len(LUNAR_INFO))
+) - 1
+
+
+def _format_gregorian(d: Dict[str, int]) -> str:
+    """公历 → 'YYYY-MM-DD'。对应 JS `LUNAR_RANGE` 里的 `${y}-${p(m)}-${p(d)}`。"""
+    return f"{d['year']:04d}-{d['month']:02d}-{d['day']:02d}"
+
+
+# 农历表覆盖范围。对应 JS `LUNAR_RANGE`（站内以 `lunar.范围` 导出）。
+LUNAR_RANGE: Dict[str, object] = {
+    '起始公历': _format_gregorian(jd_to_gregorian(BASE_JD)),
+    '结束公历': _format_gregorian(jd_to_gregorian(LUNAR_TABLE_END_JD)),
+    '起始JDN': BASE_JD,
+    '结束JDN': LUNAR_TABLE_END_JD,
+}
+
+
+def lunar_range() -> Dict[str, object]:
+    """农历表覆盖范围（供上层提示用）。对应 JS `lunar.范围`。
+
+    返回副本，避免调用方改坏模块常量。
+    """
+    return dict(LUNAR_RANGE)
+
+
+def solar_to_lunar(year: int, month: int, day: int) -> Optional[Dict[str, object]]:
     """公历 → 农历。对应 JS `solarToLunar`。
+
+    超出站内农历表覆盖范围（见 `LUNAR_RANGE`）时返回 None（对应 JS 返回 null），
+    不予编造：表头之前会算出负日，表尾之后会凭空造出一套不存在的农历。
 
     返回：{'year': 农历年, 'month': 农历月, 'leap': 是否闰月,
            'day': 农历日, 'ganzhi': 农历年干支, 'zodiac': 生肖}
     """
     jd = jd_from_gregorian(year, month, day)
+    if jd < BASE_JD or jd > LUNAR_TABLE_END_JD:
+        return None
     offset = jd - BASE_JD
     l_year = 1900
     while offset >= lunar_year_days(l_year):

@@ -16,10 +16,18 @@ from typing import Dict, List, Optional
 
 try:  # 兼容 `from tools import zwei` 与把 tools/ 当目录直接 import 两种用法
     from .bazi import DIZHI, TG_IDX, DZ_IDX, TIANGAN, get_shichen
-    from .lunar import solar_to_lunar
+    from .lunar import LUNAR_RANGE, solar_to_lunar
 except ImportError:  # pragma: no cover
     from bazi import DIZHI, TG_IDX, DZ_IDX, TIANGAN, get_shichen
-    from lunar import solar_to_lunar
+    from lunar import LUNAR_RANGE, solar_to_lunar
+
+
+class LunarOutOfRangeError(ValueError):
+    """公历日期超出站内农历表覆盖范围（1900-01-31 ~ 2101-01-28）。
+
+    站内 JS `buildChart` 在 `solarToLunar` 返回 null 时会直接解引用 null 抛 TypeError；
+    本移植改成语义清晰的领域异常，既不崩，也不凭空造农历污染命宫。
+    """
 
 GONG_NAMES = ['命宫', '兄弟宫', '夫妻宫', '子女宫', '财帛宫', '疾厄宫',
               '迁移宫', '交友宫', '官禄宫', '田宅宫', '福德宫', '父母宫']
@@ -87,9 +95,19 @@ def build_chart(year: int, month: int, day: int, hour: int, gender: int = 1) -> 
     ----
     year, month, day, hour : 公历出生日期与小时
     gender : 站内语义，1=男 / 0=女
+
+    越界
+    ----
+    公历日期超出站内农历表覆盖范围（`lunar.LUNAR_RANGE`）时抛
+    `LunarOutOfRangeError`：农历年无从谈起，宁可明说「无结果」也不编造命宫。
     """
     gender = 1 if gender is None else gender
     lunar = solar_to_lunar(year, month, day)
+    if lunar is None:
+        raise LunarOutOfRangeError(
+            f'日期 {year}-{month:02d}-{day:02d} 超出站内农历表覆盖范围'
+            f'（{LUNAR_RANGE["起始公历"]} ~ {LUNAR_RANGE["结束公历"]}）'
+        )
     lyr, lmo, lday = lunar['year'], lunar['month'], lunar['day']
     shichen_idx = get_shichen(hour)
     year_tg = TIANGAN[((lyr - 4) % 10 + 10) % 10]
@@ -280,9 +298,22 @@ def zwei_chart(year: int, month: int, day: int, hour: int, sex: int) -> Dict[str
     返回字段 = 站内 buildChart 全部字段 + 后端历史字段（向后兼容）。
     其中 ``命宫`` 取命宫地支（站内 buildChart 的同名字段是固定字符串 '命宫'，
     站内渲染实际用的是 命宫天干/命宫地支）。
+
+    越界
+    ----
+    公历日期超出站内农历表覆盖范围时**不抛异常**，而是返回
+    ``{'error': ..., 'note': ...}``（与 tools/vedic.py 的 vedic_nakshatra 同款），
+    保证 chat 工具层不会崩，也不会凭空编造一张命盘。
     """
     gender = 1 if sex == 0 else 0
-    chart = build_chart(year, month, day, hour, gender)
+    try:
+        chart = build_chart(year, month, day, hour, gender)
+    except LunarOutOfRangeError as exc:
+        return {
+            'error': str(exc),
+            'note': (f'站内农历表仅覆盖 {LUNAR_RANGE["起始公历"]} ~ {LUNAR_RANGE["结束公历"]}；'
+                     '超出范围不予编造紫微盘，请核对出生日期。'),
+        }
     result: Dict[str, object] = dict(chart)
     result['命宫'] = chart['命宫地支']
     result['主星'] = chart['星曜']['命宫']
