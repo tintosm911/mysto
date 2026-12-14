@@ -25,7 +25,7 @@
 ## 2. 目录结构
 
 ```
-tianji-ge/assets/
+web/assets/
 ├── asset-library.js              ★ 注册表（检索 API，11.5KB）
 ├── library/
 │   ├── manifest.js               ★ 素材清单（唯一真相源，可被脚本改写）
@@ -87,7 +87,7 @@ scripts/
 
 ### 最省事的投放方式
 
-把素材按下面的目录结构丢进 `tianji-ge/assets/library/`，我跑一条命令就全部入库：
+把素材按下面的目录结构丢进 `web/assets/library/`，我跑一条命令就全部入库：
 
 ```
 assets/library/

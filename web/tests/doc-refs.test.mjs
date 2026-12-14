@@ -17,6 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// 后端位置：合并前是兄弟仓库 tianji-bot/，合并后（前端在 mysto 仓库的 web/ 下）
+// 后端就是仓库根本身。两种布局都要认，否则跨仓库引用会被误报成空头引用。
+const BOT_ROOTS = [
+  path.join(ROOT, '..', 'tianji-bot'),
+  path.join(ROOT, '..'),
+];
+
 /** 收集参与扫描的文件 */
 function collect(dir, out = []) {
   const abs = path.join(ROOT, dir);
@@ -59,8 +66,8 @@ test('代码与文档里引用的仓库内路径都真实存在', () => {
       const cand = m[1];
       if (/^(https?:|mailto:)/.test(cand)) continue;
       if (fs.existsSync(path.join(ROOT, cand))) continue;
-      // 跨仓库：前端仓库里没有，去后端仓库找（合并后就是同一个路径）
-      if (fs.existsSync(path.join(ROOT, '..', 'tianji-bot', cand))) continue;
+      // 跨仓库：前端仓库里没有，去后端找（合并前是兄弟仓库，合并后是仓库根）
+      if (BOT_ROOTS.some((b) => fs.existsSync(path.join(b, cand)))) continue;
       missing.push(`${f} → ${cand}`);
     }
   }

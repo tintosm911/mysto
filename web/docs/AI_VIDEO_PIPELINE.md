@@ -194,7 +194,7 @@ H3 支持 1-9 张 `reference_images` 多模态参考（仅 `MiniMax-H3`，H3-Max
 ## 10. 关键文件
 
 ```
-tianji-ge/
+web/
 ├── assets/
 │   ├── characters.js        # 6 个纯 SVG 角色（降级层 + 图鉴页）
 │   ├── narrative.js         # 命盘→分镜引擎（已有，扩展为视频轨）

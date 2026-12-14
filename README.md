@@ -52,7 +52,7 @@ python server.py
 
 ## 与天机阁静态站集成
 
-前端 chat panel 嵌入 `tianji-ge/index.html`，复用 47 个工具的算法。
+前端 chat panel 嵌入 `web/index.html`，复用 47 个工具的算法。
 
 ## License
 

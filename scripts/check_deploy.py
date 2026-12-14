@@ -25,6 +25,8 @@
 [D] nginx 反代
 [E] 生产配置 fail-fast（含 5 组正负向验证）
 [F] 环境变量样例
+[G] 文档引用的文件（防空头引用）
+[H] 合并后的仓库结构（前后端同仓）
 
 用法：python scripts/check_deploy.py
 """
@@ -277,28 +279,105 @@ for rel in referenced_local:
 # 扫描所有 markdown 里的仓库内相对路径引用
 import re  # noqa: E402
 
-MD_FILES = list(ROOT.glob("*.md")) + list(ROOT.glob("docs/**/*.md"))
-path_pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:sh|py|md|yml|yaml|conf|service|example))`")
-REPO_PREFIXES = ("tianji-ge/", "tianji-bot/")
+# 合并后的仓库结构：ROOT 是仓库根（后端），ROOT/web 是前端。
+# 前端有自己一整套 scripts/ tests/ assets/ docs/，所以每份文档的「仓库根」
+# 必须按它所在的位置判定 —— 前端文档里的 `assets/x.js` 指的是 web/assets/x.js，
+# 不是仓库根下的 assets/x.js。用错根就会把真实存在的文件报成缺失。
+WEB_ROOT = ROOT / "web"
+MD_FILES = (
+    list(ROOT.glob("*.md"))
+    + list(ROOT.glob("docs/**/*.md"))
+    + list(WEB_ROOT.glob("*.md"))
+    + list(WEB_ROOT.glob("docs/**/*.md"))
+)
+path_pattern = re.compile(
+    r"`([A-Za-z0-9_./-]+\.(?:sh|py|md|yml|yaml|conf|service|example|js|mjs|html|css))`"
+)
+# 合并前是两个仓库，合并后前端在 web/ 下 —— 旧前缀映射到真实位置
+LEGACY_PREFIX_MAP = {"tianji-bot/": ROOT, "tianji-ge/": WEB_ROOT}
+KNOWN_DIRS = ("deploy/", "scripts/", "docs/", "tools/", "db/", "pay/",
+              "assets/", "tests/", "web/")
+
+
+def doc_base(md: Path) -> Path:
+    """文档所属的仓库根：web/ 下的文档以 web/ 为根，其余以仓库根为根。"""
+    try:
+        md.relative_to(WEB_ROOT)
+        return WEB_ROOT
+    except ValueError:
+        return ROOT
+
+
+def resolve_ref(cand: str, base: Path) -> bool:
+    """路径是否真实存在：文档自己的根 → 仓库根 → 前端目录 → 兄弟目录。"""
+    for root in (base, ROOT, WEB_ROOT):
+        if (root / cand).exists():
+            return True
+    try:
+        for sibling in ROOT.parent.iterdir():
+            if sibling.is_dir() and (sibling / cand).exists():
+                return True
+    except OSError:
+        pass
+    return False
+
+
 missing_refs: list[str] = []
 for md in MD_FILES:
+    base = doc_base(md)
     text = md.read_text(encoding="utf-8")
     for m in path_pattern.finditer(text):
         cand = m.group(1)
-        # 跨仓库引用（如 tianji-ge/...）：到兄弟仓库里真核对，不放过
-        if cand.startswith(REPO_PREFIXES):
-            target = ROOT.parent / cand
-            if not target.exists():
-                missing_refs.append(f"{md.relative_to(ROOT)} → {cand}（兄弟仓库里也不存在）")
+        if cand.startswith(("http", "www", "mailto:")):
             continue
-        if cand.startswith(("http", "www")) or "/" not in cand:
-            # 只有带目录分隔符的才当作仓库内路径
-            if not cand.startswith(("deploy/", "scripts/", "docs/", "tools/", "db/", "pay/")):
-                continue
-        if not (ROOT / cand).exists():
+        if cand.startswith("/"):
+            # 以 / 开头是站点绝对路径（如 `/terms.html`），不是仓库内路径
+            continue
+        # 旧仓库前缀 → 合并后的真实位置，映射后必须真的存在
+        rewritten = cand
+        for pref, target in LEGACY_PREFIX_MAP.items():
+            if cand.startswith(pref):
+                rest = cand[len(pref):]
+                if not (target / rest).exists():
+                    missing_refs.append(f"{md.relative_to(ROOT)} → {cand}（合并后位置也不存在）")
+                rewritten = None
+                break
+        if rewritten is None:
+            continue
+        if "/" not in rewritten and not rewritten.startswith(KNOWN_DIRS):
+            continue
+        if not resolve_ref(rewritten, base):
             missing_refs.append(f"{md.relative_to(ROOT)} → {cand}")
 check(not missing_refs, "所有 markdown 里的仓库内路径引用都真实存在",
       "缺失：" + "; ".join(missing_refs[:6]))
+
+# ============================================================
+section("[H] 合并后的仓库结构（前后端同仓）")
+# ============================================================
+# 背景：前端此前是独立仓库，只存在于某一台开发机的磁盘上。DEPLOY.md
+# 写着「前端已并入 mysto 仓库的 web/ 子目录」，但那句话说早了 —— 仓库里
+# 根本没有 web/ 目录。文档里的「已并入」必须为真，否则照文档操作必然扑空。
+check(WEB_ROOT.is_dir(), "前端已真的并入 web/ 子目录",
+      "web/ 不存在 → DEPLOY.md 说的「已并入」是空头声明")
+check((WEB_ROOT / "index.html").exists(), "web/index.html 存在",
+      "静态站入口缺失")
+check((WEB_ROOT / "assets" / "config.js").exists(), "web/assets/config.js 存在",
+      "API 基址的唯一真相源缺失")
+check((WEB_ROOT / "tests").is_dir(), "web/tests/ 存在",
+      "前端 158 项测试不在仓库里 → 门禁会漏掉前端")
+check(not (WEB_ROOT / ".github").exists(),
+      "web/.github 不存在",
+      "GitHub 只跑仓库根目录的 workflows；放在 web/ 里的 workflow 永远不会执行")
+root_ci = ROOT / ".github" / "workflows" / "ci.yml"
+check(root_ci.exists(), "根目录 CI workflow 存在", "没有 CI → 门禁只跑在本地")
+if root_ci.exists():
+    ci_text = root_ci.read_text(encoding="utf-8")
+    check("web/tests" in ci_text or "working-directory: web" in ci_text,
+          "根 CI 里跑前端门禁",
+          "根 CI 没跑前端门禁 → 前端改动没有云端把关")
+    check("check_deploy" in ci_text and "check_sse" in ci_text,
+          "根 CI 里跑后端部署与 SSE 门禁",
+          "根 CI 漏了后端门禁")
 
 # ============================================================
 # 结果

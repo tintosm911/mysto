@@ -1,0 +1,93 @@
+name: CI
+
+# 门禁跑在 GitHub 的云端机器上 —— 不依赖任何人的本地电脑。
+# 这也是「把代码推上远端」最重要的理由之一：推上去之后，
+# 门禁、审计、回滚能力就都不在某一台机器上了。
+#
+# 前后端已在同一份仓库：后端在根目录，前端在 web/ 子目录，
+# 所以这里有 backend 与 frontend 两个 job。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: 后端门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 语法检查
+        run: python -m py_compile server.py config.py agent.py sse_stream.py tts_store.py
+
+      - name: 门禁 · 服务可启动性
+        run: python scripts/check_boot.py
+
+      - name: 门禁 · 付费墙 / 访问权 / 幂等
+        run: python scripts/check_access.py
+
+      - name: 门禁 · 对外声明与实现一致
+        run: python scripts/check_claims.py
+
+      - name: 门禁 · 引擎逐字段对拍（golden vectors）
+        run: python scripts/check_engines.py
+
+      - name: 门禁 · 部署配置
+        run: python scripts/check_deploy.py
+
+      - name: 门禁 · SSE 心跳
+        run: python scripts/check_sse.py
+
+      - name: 门禁 · 密钥泄漏扫描
+        run: node scripts/check-secrets.mjs
+
+  frontend:
+    name: 前端门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 语法检查（全部 JS 文件）
+        run: |
+          find assets scripts tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 \
+            | while IFS= read -r -d '' f; do node --check "$f"; done
+
+      - name: 测试
+        # 不加引号：交给 shell 展开成显式文件列表，跨 Node 版本最稳
+        run: node --test tests/*.test.mjs
+
+      - name: 门禁 · 禁用词扫描
+        run: node scripts/check-compliance.mjs
+
+      - name: 门禁 · 未定义自由标识符
+        run: node scripts/check-free-identifiers.mjs
+
+      - name: 门禁 · HTML 内联脚本（标签配平 + 逐段语法）
+        run: node scripts/check-inline-scripts.mjs
+
+      - name: 门禁 · 素材清单校验
+        run: node scripts/validate-assets.mjs .

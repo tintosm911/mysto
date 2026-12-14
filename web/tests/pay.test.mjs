@@ -11,8 +11,18 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BOT = path.resolve(ROOT, '..', 'tianji-bot');
+// 后端位置：合并前是两个仓库（兄弟目录 tianji-bot/），合并后前端在 mysto 仓库的
+// web/ 下、后端就是仓库根本身。两种布局都要认，否则对拍会静默失效。
+const BOT = [path.resolve(ROOT, '..', 'tianji-bot'), path.resolve(ROOT, '..')]
+  .find((p) => fs.existsSync(p)) || path.resolve(ROOT, '..');
 const hasBot = fs.existsSync(path.join(BOT, 'pay', 'products.py'));
+
+// 门禁自检：这些【后端】用例都是 { skip: !hasBot }。路径一旦解析不到后端，
+// 它们会被静默跳过 —— 测试数不变、覆盖率悄悄归零。所以这里显式断言它跑到了。
+test('【门禁自检】后端对拍真的在跑（不是被静默 skip）', () => {
+  assert.ok(hasBot,
+    `按 ${BOT} 找不到后端 —— 所有【后端】用例会静默 skip，跨仓库对拍形同虚设`);
+});
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const home = read('index.html');

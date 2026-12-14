@@ -2,7 +2,7 @@
 
 日期：2026-12-14
 适用：自有 Ubuntu 22.04 / 24.04 服务器 + 域名 `mysto.fun`
-相关：`tianji-ge/docs/superpowers/specs/2026-11-09-monetization-delivery-loop-design.md`（前端仓库；合并进本仓库后位于 `web/docs/superpowers/specs/`）
+相关：`web/docs/superpowers/specs/2026-11-09-monetization-delivery-loop-design.md`（前端规格，已随前端一起并入本仓库）
 
 ---
 
