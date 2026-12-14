@@ -1,0 +1,68 @@
+{
+  "shenshou_qilin.jpg": {
+    "id": "card_shenshou_qilin",
+    "character": "qilin",
+    "usage": ["social", "interact", "chat", "comic"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["神兽", "麒麟", "冷蓝3D", "火鬃", "居中构图", "细线边框"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "冰蓝火鬃麒麟，Blender 冷蓝 3D 渲染，深底细金线框。适合图生视频首帧"
+  },
+  "shenshou_ninefox.jpg": {
+    "id": "card_shenshou_ninefox",
+    "character": "ninetail",
+    "usage": ["social", "interact", "chat", "comic"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["神兽", "九尾狐", "冷蓝3D", "星尾", "居中构图", "细线边框"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "九尾狐，尾尖星河质感。与九尾狐仙角色卡同源，素材优先于 AI 生成"
+  },
+  "shenshou_dragon.jpg": {
+    "id": "card_shenshou_dragon",
+    "character": "dragon",
+    "usage": ["social", "interact", "chat", "comic"],
+    "emotion": "calm",
+    "pose": "full",
+    "tags": ["神兽", "龙", "银蓝鳞", "S形", "细金线边框"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "银蓝鳞中国龙，S 形盘绕，火焰鬃毛"
+  },
+  "shenshou_dragonhead.jpg": {
+    "id": "card_shenshou_dragonhead",
+    "character": "dragonhead",
+    "usage": ["social", "interact", "chat", "comic"],
+    "emotion": "serious",
+    "pose": "full",
+    "tags": ["神兽", "龙首", "镇守", "金属鳞", "坐姿"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "坐姿龙首镇守兽，火焰鬃，蓝钢金属质感"
+  },
+  "shenshou_medallion.jpg": {
+    "id": "card_shenshou_medallion",
+    "character": null,
+    "usage": ["social", "ui", "interact"],
+    "emotion": "calm",
+    "pose": "icon",
+    "tags": ["图腾", "龙纹圆牌", "青铜", "玉青", "徽记", "深底"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "青铜雕龙纹圆牌。适合做站点徽记、分享卡底纹、加载动画"
+  },
+  "caishen_wucai.jpg": {
+    "id": "card_caishen_wucai",
+    "character": "caishen",
+    "usage": ["social", "comic", "interact"],
+    "emotion": "smile",
+    "pose": "full",
+    "tags": ["财神", "五路财神", "招财进宝", "工笔重彩", "年画", "暖红金"],
+    "license": "user-provided",
+    "source": "batch-2026-11-08",
+    "note": "彩绘五路财神「招财进宝」。中式暖红金主色，与冷蓝神兽线形成对照"
+  }
+}

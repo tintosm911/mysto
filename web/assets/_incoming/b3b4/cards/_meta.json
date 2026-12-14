@@ -1,0 +1,283 @@
+{
+  "codex_xuanwu.jpg": {
+    "id": "card_codex_xuanwu",
+    "kind": "card",
+    "character": "zhiming",
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "social",
+      "comic",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "图鉴",
+      "玄武",
+      "执明神君",
+      "北方",
+      "水",
+      "冬",
+      "解剖图",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统神兽图鉴【玄武】。战甲神君·北方·水·冬，含形态演化/结构/方位/象征/星宿五模块"
+  },
+  "codex_baihu.jpg": {
+    "id": "card_codex_baihu",
+    "kind": "card",
+    "character": "baihu",
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "social",
+      "comic",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "图鉴",
+      "白虎",
+      "监兵神君",
+      "西方",
+      "金",
+      "秋",
+      "解剖图",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统神兽图鉴【白虎】。监兵神君·西方·金·秋"
+  },
+  "codex_qinglong.jpg": {
+    "id": "card_codex_qinglong",
+    "kind": "card",
+    "character": "qinglong",
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "social",
+      "comic",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "图鉴",
+      "青龙",
+      "孟章神君",
+      "东方",
+      "木",
+      "春",
+      "解剖图",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统神兽图鉴【青龙】。孟章神君·东方·木·春，苍龙盘树"
+  },
+  "codex_zhuque.jpg": {
+    "id": "card_codex_zhuque",
+    "kind": "card",
+    "character": "zhuque",
+    "pose": "full",
+    "emotion": "smile",
+    "usage": [
+      "social",
+      "comic",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "图鉴",
+      "朱雀",
+      "陵光神君",
+      "南方",
+      "火",
+      "夏",
+      "解剖图",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统神兽图鉴【朱雀】。陵光神君·南方·火·夏"
+  },
+  "wuxing_shui.jpg": {
+    "id": "card_wuxing_shui",
+    "kind": "card",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "水",
+      "收藏之气",
+      "北方",
+      "冬",
+      "黑",
+      "道教图鉴",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统道教图鉴【水】水·收藏之气。含基本属性/水循环演化/哲学阐释/肾脏系统/五行关系图"
+  },
+  "wuxing_jin.jpg": {
+    "id": "card_wuxing_jin",
+    "kind": "card",
+    "character": null,
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "金",
+      "收敛之气",
+      "西方",
+      "秋",
+      "白",
+      "道教图鉴",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统道教图鉴【金】金·收敛之气"
+  },
+  "wuxing_tu.jpg": {
+    "id": "card_wuxing_tu",
+    "kind": "card",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "土",
+      "稳定之气",
+      "中央",
+      "四季末",
+      "黄",
+      "道教图鉴",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统道教图鉴【土】土·稳定之气"
+  },
+  "wuxing_mu.jpg": {
+    "id": "card_wuxing_mu",
+    "kind": "card",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "木",
+      "生长之气",
+      "东方",
+      "春",
+      "青",
+      "道教图鉴",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统道教图鉴【木】木·生长之气。盆栽龙树 + 肝胆系统图"
+  },
+  "wuxing_huo.jpg": {
+    "id": "card_wuxing_huo",
+    "kind": "card",
+    "character": null,
+    "pose": "full",
+    "emotion": "angry",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "火",
+      "上升之气",
+      "南方",
+      "夏",
+      "红",
+      "道教图鉴",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "东方传统道教图鉴【火】火·上升之气。朱雀火羽 + 心脉系统图"
+  },
+  "wuxing_shengke.jpg": {
+    "id": "card_wuxing_shengke",
+    "kind": "card",
+    "character": null,
+    "pose": "icon",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "social",
+      "deploy",
+      "chat"
+    ],
+    "tags": [
+      "五行",
+      "相生相克",
+      "WU XING",
+      "八卦方位",
+      "东方图鉴"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "五行·WU XING 相生相克总图。八卦方位 + 五行循环 + 四神兽环绕。命盘页核心图"
+  },
+  "xiangu_poster.jpg": {
+    "id": "card_xiangu_poster",
+    "kind": "card",
+    "character": "xiangu",
+    "pose": "full",
+    "emotion": "smile",
+    "usage": [
+      "social",
+      "comic",
+      "chat"
+    ],
+    "tags": [
+      "仙姑",
+      "敦煌菩萨",
+      "XU-ER",
+      "电影海报",
+      "半写实",
+      "冷蓝金",
+      "暂代素材"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "【暂代仙姑·宣传图】XU-ER 敦煌菩萨电影海报。深色云纹底 + 金字标题，作仙姑角色卡封面"
+  }
+}

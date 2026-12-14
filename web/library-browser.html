@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天机阁 · 素材库浏览器</title>
+<style>
+:root{
+  --bg-0:#07021a; --bg-1:#0d0626; --bg-2:#150b33;
+  --gold-1:#d4af37; --gold-2:#f0d98a; --gold-dim:rgba(212,175,55,.18);
+  --purple-1:#6b46c1; --purple-2:#9a7ae8;
+  --txt:#ece7f8; --txt-dim:#9d92bd; --line:rgba(212,175,55,.16);
+  --ok:#4fd1a5; --warn:#e6a23c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 700px at 20% -10%,#1c0f45 0%,var(--bg-0) 60%) fixed;
+  color:var(--txt);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  min-height:100vh;padding:28px 22px 60px;
+}
+.wrap{max-width:1400px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{font-size:25px;letter-spacing:2px;color:var(--gold-1);font-weight:600}
+h1 small{display:block;font-size:12px;color:var(--txt-dim);letter-spacing:3px;font-weight:400;margin-top:6px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:9px;padding:8px 13px;min-width:78px}
+.stat b{display:block;font-size:19px;color:var(--gold-2);font-weight:600;line-height:1.2}
+.stat span{font-size:11px;color:var(--txt-dim)}
+.panel{background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+.panel h2{font-size:14px;color:var(--gold-1);letter-spacing:1.5px;margin-bottom:13px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:5px 13px;border:1px solid var(--line);border-radius:99px;font-size:12.5px;color:var(--txt-dim);cursor:pointer;background:transparent;transition:.15s;font-family:inherit}
+.chip:hover{border-color:var(--gold-dim);color:var(--txt)}
+.chip.on{background:var(--gold-dim);border-color:var(--gold-1);color:var(--gold-2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:15px}
+.card{background:var(--bg-1);border:1px solid var(--line);border-radius:11px;overflow:hidden;cursor:pointer;transition:.18s;display:flex;flex-direction:column}
+.card:hover{border-color:var(--gold-1);transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.thumb{aspect-ratio:3/4;background:#0a0420;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tagk{position:absolute;left:7px;top:7px;background:rgba(7,2,26,.82);border:1px solid var(--gold-dim);color:var(--gold-2);font-size:10px;padding:2px 7px;border-radius:5px}
+.cbody{padding:9px 10px 11px}
+.cid{font-size:11.5px;color:var(--gold-2);word-break:break-all;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
+.crow{font-size:10.5px;color:var(--txt-dim);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{background:rgba(107,70,193,.26);color:var(--purple-2);border-radius:4px;padding:1px 6px;font-size:10px}
+.pill.g{background:var(--gold-dim);color:var(--gold-2)}
+.us{margin-top:6px;display:flex;gap:4px;flex-wrap:wrap}
+.us span{font-size:9.5px;color:var(--txt-dim);border:1px solid rgba(255,255,255,.1);border-radius:3px;padding:1px 5px}
+.empty{color:var(--txt-dim);font-size:13px;padding:30px;text-align:center}
+.split{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+pre{background:#050118;border:1px solid var(--line);border-radius:9px;padding:13px;overflow:auto;font-size:11.5px;line-height:1.65;color:#c9bfe8;font-family:ui-monospace,Menlo,Consolas,monospace;max-height:330px}
+pre .k{color:var(--gold-1)}pre .s{color:#8fd6a8}pre .n{color:#e2a0ff}
+.selrow{display:flex;gap:9px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
+.selrow label{font-size:12px;color:var(--txt-dim)}
+select{background:var(--bg-2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12.5px;font-family:inherit}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
+@media(max-width:700px){.res{grid-template-columns:1fr}}
+.resbox{background:var(--bg-2);border:1px solid var(--line);border-radius:9px;padding:10px}
+.resbox h4{font-size:11px;color:var(--gold-1);margin-bottom:7px;letter-spacing:1px;font-weight:600}
+.resbox img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:#0a0420;display:block}
+.resbox .n{font-size:10.5px;color:var(--txt-dim);margin-top:6px;font-family:ui-monospace,monospace;word-break:break-all}
+.btn{background:var(--gold-dim);border:1px solid var(--gold-1);color:var(--gold-2);padding:7px 16px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s}
+.btn:hover{background:rgba(212,175,55,.3)}
+.detail{position:fixed;inset:0;background:rgba(3,1,12,.9);backdrop-filter:blur(5px);z-index:99;display:none;padding:30px;overflow:auto}
+.detail.on{display:block}
+.dwrap{max-width:900px;margin:0 auto;background:var(--bg-1);border:1px solid var(--gold-dim);border-radius:14px;padding:22px;display:grid;grid-template-columns:260px 1fr;gap:20px}
+@media(max-width:700px){.dwrap{grid-template-columns:1fr}}
+.dwrap img{width:100%;border-radius:9px;background:#0a0420;display:block}
+.dl{font-size:12.5px;line-height:1.85}
+.dl b{color:var(--gold-1);display:inline-block;min-width:76px}
+.x{position:absolute;top:16px;right:20px;color:var(--gold-1);font-size:24px;cursor:pointer;line-height:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>天机阁 · 素材库浏览器<small>ASSET LIBRARY · TAIJIGE</small></h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="panel">
+    <h2>筛选</h2>
+    <div class="chips" id="kindChips"></div>
+    <div class="chips" id="usageChips"></div>
+  </div>
+
+  <div class="split">
+    <div class="panel">
+      <h2>素材总览 <span id="cnt" style="color:var(--txt-dim);font-weight:400"></span></h2>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>API 演练台</h2>
+      <div class="selrow">
+        <label>角色</label><select id="selChar"></select>
+        <label>情绪</label><select id="selEmo"></select>
+        <button class="btn" id="runBtn">取素材</button>
+      </div>
+      <div class="res" id="res"></div>
+      <h2 style="margin-top:20px">调用代码</h2>
+      <pre id="code"></pre>
+    </div>
+  </div>
+</div>
+
+<div class="detail" id="detail"><span class="x" id="dx">×</span><div class="dwrap"><img id="dimg" alt=""><div class="dl" id="dmeta"></div></div></div>
+
+<script src="assets/library/manifest.js"></script>
+<script src="assets/asset-library.js"></script>
+<script>
+(function(){
+  var state = { kind:null, usage:null, sel:null };
+  var A = window.TJAssets;
+
+  // ---------- 统计 ----------
+  function renderStats(){
+    var s = A.stats();
+    var h = '<div class="stat"><b>'+s.total+'</b><span>素材总数</span></div>'
+      + '<div class="stat"><b>'+s.characters+'</b><span>角色</span></div>';
+    Object.keys(s.byKind).forEach(function(k){
+      h += '<div class="stat"><b>'+s.byKind[k]+'</b><span>'+k+'</span></div>';
+    });
+    document.getElementById('stats').innerHTML = h;
+  }
+
+  // ---------- 筛选 ----------
+  function renderChips(){
+    var kinds = [{k:null,n:'全部'}].concat(Object.keys(A.KINDS).map(function(k){return {k:k,n:k+' · '+A.KINDS[k]}}));
+    document.getElementById('kindChips').innerHTML = kinds.map(function(o){
+      return '<button class="chip'+(state.kind===o.k?' on':'')+'" data-t="kind" data-v="'+o.k+'">'+o.n+'</button>';
+    }).join('');
+    var uses = [{k:null,n:'全部用途'}].concat(A.USAGES.map(function(u){return {k:u,n:u}}));
+    document.getElementById('usageChips').innerHTML = uses.map(function(o){
+      return '<button class="chip'+(state.usage===o.k?' on':'')+'" data-t="usage" data-v="'+o.k+'">'+o.n+'</button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){
+      c.onclick = function(){
+        state[c.dataset.t] = (state[c.dataset.t]===c.dataset.v) ? null : c.dataset.v;
+        renderChips(); renderGrid();
+      };
+    });
+  }
+
+  // ---------- 网格 ----------
+  function renderGrid(){
+    var list = A.search({ kind: state.kind, usage: state.usage });
+    document.getElementById('cnt').textContent = '（'+list.length+'）';
+    if(!list.length){ document.getElementById('grid').innerHTML = '<div class="empty">没有符合条件的素材</div>'; return; }
+    document.getElementById('grid').innerHTML = list.map(function(a){
+      var ch = A.character(a.character);
+      return '<div class="card" data-id="'+a.id+'">'
+        + '<div class="thumb"><img loading="lazy" src="'+a.file+'" alt="'+a.id+'"><span class="tagk">'+a.kind+'</span></div>'
+        + '<div class="cbody"><div class="cid">'+a.id+'</div>'
+        + '<div class="crow"><span class="pill'+(a.character?' g':'')+'">'+(ch?ch.name:(a.character||'—'))+'</span>'
+        + '<span>'+a.width+'×'+a.height+'</span><span>'+a.emotion+'</span></div>'
+        + '<div class="us">'+(a.usage||[]).map(function(u){return '<span>'+u+'</span>';}).join('')+'</div>'
+        + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.card'), function(c){
+      c.onclick = function(){ openDetail(c.dataset.id); };
+    });
+  }
+
+  // ---------- 详情 ----------
+  function openDetail(id){
+    var a = A.get(id); if(!a) return;
+    var ch = A.character(a.character);
+    document.getElementById('dimg').src = a.file;
+    document.getElementById('dmeta').innerHTML =
+      '<div style="font-size:16px;color:var(--gold-2);margin-bottom:12px;font-family:ui-monospace,monospace">'+a.id+'</div>'
+      + '<div><b>类型</b>'+a.kind+'</div>'
+      + '<div><b>角色</b>'+(ch?ch.name+' ('+ch.nameEn+')':(a.character||'—'))+'</div>'
+      + '<div><b>尺寸</b>'+a.width+' × '+a.height+' · '+a.mime+' · '+(a.alpha?'透明底':'不透明')+'</div>'
+      + '<div><b>姿态</b>'+a.pose+' &nbsp; <b>情绪</b>'+a.emotion+'</div>'
+      + '<div><b>用途</b>'+(a.usage||[]).join(' / ')+'</div>'
+      + '<div><b>标签</b>'+(a.tags||[]).join('、')+'</div>'
+      + '<div><b>许可</b>'+a.license+' &nbsp; <b>来源</b>'+a.source+'</div>'
+      + '<div><b>路径</b>'+a.file+'</div>'
+      + (a.note?'<div style="margin-top:12px;color:var(--txt-dim);line-height:1.8">'+a.note+'</div>':'')
+      + '<div style="margin-top:14px"><b>调用</b><pre style="max-height:none;margin-top:6px">TJAssets.get(\''+a.id+'\')</pre></div>';
+    document.getElementById('detail').classList.add('on');
+  }
+  document.getElementById('dx').onclick = function(){ document.getElementById('detail').classList.remove('on'); };
+  document.getElementById('detail').onclick = function(e){ if(e.target===this) this.classList.remove('on'); };
+
+  // ---------- 演练台 ----------
+  function renderSelects(){
+    var chars = A.characters();
+    document.getElementById('selChar').innerHTML = chars.map(function(c){
+      return '<option value="'+c.id+'">'+c.name+'</option>';
+    }).join('');
+    document.getElementById('selEmo').innerHTML = A.EMOTIONS.map(function(e){ return '<option value="'+e+'">'+e+'</option>'; }).join('');
+  }
+  function run(){
+    var ch = document.getElementById('selChar').value;
+    var em = document.getElementById('selEmo').value;
+    var out = [
+      ['forChat', A.forChat({character:ch, emotion:em})],
+      ['forInteraction', A.forInteraction({character:ch, emotion:em})],
+      ['forSocial', A.forSocial({character:ch})]
+    ];
+    document.getElementById('res').innerHTML = out.map(function(o){
+      var a = o[1];
+      return '<div class="resbox"><h4>'+o[0]+'</h4>'
+        + (a?'<img src="'+a.file+'" alt=""><div class="n">'+a.id+'</div>':'<div class="empty" style="padding:12px">无匹配</div>')
+        + '</div>';
+    }).join('');
+    document.getElementById('code').innerHTML =
+      '<span class="k">var</span> a = TJAssets.<span class="n">forChat</span>({ character: <span class="s">\''+ch+'\'</span>, emotion: <span class="s">\''+em+'\'</span> });\n'
+      + 'a.id   <span class="k">// →</span> <span class="s">'+(out[0][1]?out[0][1].id:'null')+'</span>\n'
+      + 'a.file <span class="k">// →</span> <span class="s">'+(out[0][1]?out[0][1].file:'null')+'</span>\n\n'
+      + '<span class="k">var</span> b = TJAssets.<span class="n">forInteraction</span>({ character: <span class="s">\''+ch+'\'</span> });\n'
+      + '<span class="k">var</span> c = TJAssets.<span class="n">forSocial</span>({ character: <span class="s">\''+ch+'\'</span> });';
+  }
+
+  document.getElementById('runBtn').onclick = run;
+  renderStats(); renderChips(); renderGrid(); renderSelects(); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天机道长 · 支付中心</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/pay.css?v=1" />
+  <script>
+    // API 基址（全站唯一配置入口，语义见 assets/config.js）
+    //   ''（空串）→ 演示模式，不发起任何支付请求
+    //   '/api'    → 正式上线推荐：同域反代
+    window.TIANJI_API_BASE = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
+  </script>
+  <script src="assets/config.js?v=1"></script>
+  <style>
+    :root {
+      --bg-0: #07021a;
+      --bg-1: #0e0524;
+      --bg-2: #1a0935;
+      --ink-0: #fff8e1;
+      --ink-1: #e8e8e8;
+      --ink-2: #b8b8b8;
+      --ink-3: #9ca3af;
+      --gold-0: #fff0a8;
+      --gold-1: #ffd24a;
+      --gold-2: #e0a83a;
+      --gold-3: #b8801a;
+      --purple-0: #6a3aa3;
+      --purple-1: #4a1f7a;
+      --purple-2: #2a1349;
+      --purple-3: #1a0935;
+      --line: rgba(255, 210, 74, 0.18);
+      --line-2: rgba(255, 210, 74, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: "Noto Serif SC", system-ui, -apple-system;
+      background: radial-gradient(ellipse at top, #2a1349 0%, #0a0316 50%, #07021a 100%);
+      color: var(--ink-1);
+      min-height: 100vh;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+    .top-nav {
+      text-align: center; padding: 24px 0; margin-bottom: 32px;
+      border-bottom: 1px solid var(--line);
+    }
+    .top-nav h1 {
+      font-size: 32px; color: var(--gold-1); margin: 0 0 8px 0;
+      letter-spacing: 0.3em; font-weight: 500;
+    }
+    .top-nav p { color: var(--ink-3); margin: 0; font-size: 14px; letter-spacing: 0.1em; }
+    .badge-preview {
+      display: inline-block; margin-top: 8px;
+      padding: 2px 10px; background: rgba(255,210,74,0.15); border: 1px solid var(--line-2);
+      color: var(--gold-1); border-radius: 12px; font-size: 11px;
+    }
+
+    /* ========== 价格表（订阅卡） ========== */
+    .pricing-section { margin: 48px 0 32px; }
+    .section-title {
+      font-size: 22px; color: var(--gold-1);
+      text-align: center; margin-bottom: 8px; letter-spacing: 0.2em;
+    }
+    .section-subtitle {
+      text-align: center; color: var(--ink-3); font-size: 13px; margin-bottom: 32px;
+    }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+    }
+    .price-card {
+      background: linear-gradient(180deg, rgba(74,31,122,0.35) 0%, rgba(26,9,53,0.55) 100%);
+      border: 1px solid var(--line);
+      border-radius: 16px; padding: 32px 24px;
+      position: relative; transition: all 0.3s;
+    }
+    .price-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--line-2);
+      box-shadow: 0 16px 48px rgba(0,0,0,0.4), 0 0 0 1px var(--gold-1);
+    }
+    .price-card.recommended {
+      background: linear-gradient(180deg, rgba(106,58,163,0.55) 0%, rgba(42,19,73,0.7) 100%);
+      border: 2px solid var(--gold-1);
+      box-shadow: 0 0 32px rgba(255,210,74,0.25);
+    }
+    .price-card .ribbon {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      padding: 4px 16px; background: var(--gold-1); color: var(--purple-2);
+      font-size: 12px; font-weight: 600; border-radius: 16px; letter-spacing: 0.1em;
+    }
+    .price-icon { font-size: 36px; margin-bottom: 12px; }
+    .price-name {
+      font-size: 20px; color: var(--gold-1); font-weight: 600;
+      letter-spacing: 0.15em; margin-bottom: 8px;
+    }
+    .price-desc { font-size: 13px; color: var(--ink-2); line-height: 1.6; margin-bottom: 20px; min-height: 42px; }
+    .price-amount {
+      font-size: 36px; color: var(--gold-0); font-weight: 700;
+      line-height: 1; margin-bottom: 4px;
+    }
+    .price-currency { font-size: 14px; color: var(--gold-2); margin-right: 4px; }
+    .price-period { font-size: 12px; color: var(--ink-3); margin-bottom: 20px; }
+    .price-features { list-style: none; padding: 0; margin: 0 0 24px 0; }
+    .price-features li {
+      font-size: 13px; color: var(--ink-1); padding: 6px 0;
+      border-bottom: 1px dashed rgba(255,210,74,0.1);
+    }
+    .price-features li::before { content: "✦ "; color: var(--gold-1); }
+    .btn {
+      display: block; width: 100%;
+      padding: 14px; border: none; cursor: pointer;
+      font-size: 15px; font-weight: 500; letter-spacing: 0.1em;
+      border-radius: 10px; transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-3) 100%);
+      color: var(--purple-2);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,210,74,0.4); }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--gold-1);
+      color: var(--gold-1);
+    }
+    .btn-secondary:hover { background: rgba(255,210,74,0.1); }
+
+    /* ========== 单次详批 ========== */
+    .single-section { margin: 64px 0 32px; }
+    .single-card {
+      max-width: 600px; margin: 0 auto;
+      background: linear-gradient(135deg, rgba(106,58,163,0.25) 0%, rgba(26,9,53,0.45) 100%);
+      border: 1px solid var(--line-2); border-radius: 16px;
+      padding: 32px; text-align: center;
+    }
+    .single-card h3 { color: var(--gold-1); font-size: 22px; margin: 0 0 12px; letter-spacing: 0.15em; }
+    .single-card p { color: var(--ink-2); font-size: 14px; line-height: 1.7; margin: 0 0 20px; }
+
+    /* ========== 打赏 ========== */
+    .tip-section { margin: 64px 0 32px; }
+    .tip-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      max-width: 900px; margin: 0 auto;
+    }
+    .tip-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line);
+      border-radius: 12px; padding: 20px 16px;
+      text-align: center; cursor: pointer;
+      transition: all 0.2s; position: relative;
+    }
+    .tip-card:hover {
+      background: rgba(255,210,74,0.08);
+      border-color: var(--gold-1);
+      transform: translateY(-2px);
+    }
+    .tip-emoji { font-size: 28px; margin-bottom: 8px; }
+    .tip-amount { font-size: 22px; color: var(--gold-1); font-weight: 600; margin-bottom: 4px; }
+    .tip-label { font-size: 11px; color: var(--ink-3); letter-spacing: 0.1em; }
+    .tip-card.featured {
+      background: linear-gradient(135deg, rgba(255,210,74,0.15) 0%, rgba(106,58,163,0.2) 100%);
+      border: 2px solid var(--gold-1);
+    }
+    .tip-card.featured::after {
+      content: "★";
+      position: absolute; top: 6px; right: 8px;
+      color: var(--gold-1); font-size: 14px;
+    }
+
+    /* ========== 支付弹窗（mock） ========== */
+    .pay-modal {
+      position: fixed; inset: 0; background: rgba(7,2,26,0.85);
+      backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 9999;
+    }
+    .pay-modal.show { display: flex; }
+    .pay-modal-content {
+      background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      border: 1px solid var(--line-2); border-radius: 16px;
+      padding: 32px; max-width: 480px; width: 90%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+    }
+    .pay-modal h3 {
+      color: var(--gold-1); font-size: 20px; text-align: center; margin: 0 0 8px;
+      letter-spacing: 0.15em;
+    }
+    .pay-modal .order-info {
+      text-align: center; color: var(--ink-2); font-size: 13px;
+      margin-bottom: 24px;
+    }
+    .pay-modal .order-info b { color: var(--gold-1); font-size: 24px; }
+    .channel-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 24px;
+    }
+    .channel-tab {
+      padding: 12px 8px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line); border-radius: 8px;
+      cursor: pointer; text-align: center; font-size: 12px;
+      color: var(--ink-2); transition: all 0.2s;
+    }
+    .channel-tab.active {
+      background: linear-gradient(135deg, rgba(255,210,74,0.15) 0%, rgba(106,58,163,0.2) 100%);
+      border-color: var(--gold-1); color: var(--gold-1);
+    }
+    .channel-emoji { font-size: 22px; display: block; margin-bottom: 4px; }
+    .pay-action {
+      padding: 14px; text-align: center; border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-3) 100%);
+      color: var(--purple-2); font-size: 16px; font-weight: 600;
+      cursor: pointer; border: none; letter-spacing: 0.1em;
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: none; border: none; color: var(--ink-3);
+      font-size: 24px; cursor: pointer;
+    }
+    .modal-close:hover { color: var(--gold-1); }
+    .pay-modal-wrap { position: relative; }
+    .security-note {
+      text-align: center; color: var(--ink-3); font-size: 11px;
+      margin-top: 12px; letter-spacing: 0.05em;
+    }
+    .security-note::before { content: "🔒 "; }
+    /* 支付弹窗内的合规声明（本页不加载 styles.css，样式就地定义） */
+    .pay-legal {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .pay-legal p {
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+    .pay-legal p:last-child { margin-bottom: 0; }
+    .pay-legal a { color: var(--gold-1); text-decoration: none; }
+    .pay-legal a:hover { text-decoration: underline; }
+
+    /* ============================================
+     * 🪙 许愿池
+     * ============================================ */
+    .wish-section { margin: 64px 0 32px; }
+    .wish-layout {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+      max-width: 1100px; margin: 0 auto;
+      align-items: start;
+    }
+    .wish-pool-wrap { position: sticky; top: 24px; }
+    .wish-pool {
+      position: relative;
+      width: 100%; aspect-ratio: 1; max-width: 480px; margin: 0 auto;
+      background: radial-gradient(circle at 50% 50%,
+        #4a1f7a 0%, #2a1349 40%, #0e0524 100%);
+      border: 3px solid var(--gold-1);
+      border-radius: 50%;
+      box-shadow: 0 0 60px rgba(255,210,74,0.3), inset 0 0 40px rgba(255,210,74,0.1);
+      overflow: hidden;
+    }
+    .ripple {
+      position: absolute; inset: 0;
+      border: 2px solid rgba(255,210,74,0.3);
+      border-radius: 50%;
+      animation: rippleOut 4s infinite;
+    }
+    .ripple-1 { animation-delay: 0s; }
+    .ripple-2 { animation-delay: 1.3s; }
+    .ripple-3 { animation-delay: 2.6s; }
+    @keyframes rippleOut {
+      0% { transform: scale(0.3); opacity: 1; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    .lotus {
+      position: absolute; font-size: 28px;
+      animation: floatLotus 6s ease-in-out infinite;
+    }
+    @keyframes floatLotus {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(10deg); }
+    }
+    .koi {
+      position: absolute;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }
+    .koi svg { display: block; }
+    .koi-big { width: 100px; height: 50px; left: 25%; top: 35%;
+      animation: swimBig 16s linear infinite; }
+    .koi-small1 { width: 56px; height: 28px; left: 60%; top: 55%;
+      animation: swimSmall1 11s linear infinite; }
+    .koi-small2 { width: 48px; height: 24px; left: 45%; top: 70%;
+      animation: swimSmall2 13s linear infinite; }
+    /* 大锦鲤轨迹（绕池子一圈） */
+    @keyframes swimBig {
+      0%   { transform: translate(0, 0) scaleX(1); }
+      18%  { transform: translate(120px, -40px) scaleX(1); }
+      36%  { transform: translate(180px, 30px) scaleX(1); }
+      48%  { transform: translate(190px, 60px) scaleX(1); }
+      50%  { transform: translate(190px, 60px) scaleX(-1); }
+      68%  { transform: translate(120px, 80px) scaleX(-1); }
+      86%  { transform: translate(30px, 50px) scaleX(-1); }
+      99%  { transform: translate(0, 0) scaleX(-1); }
+      100% { transform: translate(0, 0) scaleX(1); }
+    }
+    /* 小锦鲤 1 轨迹 */
+    @keyframes swimSmall1 {
+      0%   { transform: translate(0, 0) scaleX(1); }
+      25%  { transform: translate(-60px, -30px) scaleX(1); }
+      49%  { transform: translate(-110px, 20px) scaleX(1); }
+      50%  { transform: translate(-110px, 20px) scaleX(-1); }
+      75%  { transform: translate(-50px, 40px) scaleX(-1); }
+      100% { transform: translate(0, 0) scaleX(-1); }
+    }
+    /* 小锦鲤 2 轨迹 */
+    @keyframes swimSmall2 {
+      0%   { transform: translate(0, 0) scaleX(1); }
+      30%  { transform: translate(50px, -25px) scaleX(1); }
+      49%  { transform: translate(100px, -10px) scaleX(1); }
+      50%  { transform: translate(100px, -10px) scaleX(-1); }
+      80%  { transform: translate(40px, 30px) scaleX(-1); }
+      100% { transform: translate(0, 0) scaleX(-1); }
+    }
+    /* 鱼尾摆动 */
+    .koi-tail { transform-origin: 0% 50%; animation: tailWag 0.6s ease-in-out infinite alternate; }
+    .koi-tail-back { transform-origin: 100% 50%; animation: tailWagBack 0.6s ease-in-out infinite alternate; }
+    @keyframes tailWag { 0% { transform: rotate(-15deg); } 100% { transform: rotate(15deg); } }
+    @keyframes tailWagBack { 0% { transform: rotate(15deg); } 100% { transform: rotate(-15deg); } }
+    /* 鱼鳍摆动 */
+    .koi-fin { transform-origin: 50% 0%; animation: finWag 0.9s ease-in-out infinite alternate; }
+    @keyframes finWag { 0% { transform: rotate(-20deg); } 100% { transform: rotate(10deg); } }
+    /* 鱼身上浮下沉 */
+    .koi-big { animation: swimBig 16s linear infinite, koiFloat 4s ease-in-out infinite; }
+    .koi-small1 { animation: swimSmall1 11s linear infinite, koiFloat 3s ease-in-out infinite; }
+    .koi-small2 { animation: swimSmall2 13s linear infinite, koiFloat 3.5s ease-in-out infinite 0.5s; }
+    @keyframes koiFloat {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -4px; }
+    }
+    .coin {
+      position: absolute; bottom: -20px; font-size: 22px;
+      animation: coinRise 5s ease-in infinite;
+      opacity: 0;
+    }
+    @keyframes coinRise {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-380px) rotate(720deg); opacity: 0; }
+    }
+    .pool-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; pointer-events: none;
+    }
+    .wish-form {
+      background: linear-gradient(180deg, rgba(74,31,122,0.25) 0%, rgba(26,9,53,0.4) 100%);
+      border: 1px solid var(--line-2); border-radius: 16px;
+      padding: 28px 24px;
+    }
+    .wish-amounts {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      margin-bottom: 16px;
+    }
+    .wish-amt {
+      padding: 12px 4px; text-align: center;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line); border-radius: 8px;
+      color: var(--ink-1); font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .wish-amt:hover { border-color: var(--gold-1); }
+    .wish-amt.active {
+      background: linear-gradient(135deg, rgba(255,210,74,0.2) 0%, rgba(106,58,163,0.3) 100%);
+      border-color: var(--gold-1); color: var(--gold-1);
+    }
+    .wish-amt.featured::after {
+      content: "★"; position: absolute;
+      color: var(--gold-1); font-size: 10px; margin-left: 2px;
+    }
+    .wish-amt.custom { padding: 0; }
+    .wish-amt.custom input {
+      width: 100%; padding: 12px 4px; background: transparent;
+      border: none; color: var(--gold-1); text-align: center;
+      font-size: 14px; outline: none;
+    }
+    .wish-amt.custom input::placeholder { color: var(--ink-3); font-size: 12px; }
+    .wish-tags {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 16px;
+    }
+    .wish-tag {
+      padding: 6px 12px; font-size: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line); border-radius: 16px;
+      color: var(--ink-2); cursor: pointer; transition: all 0.2s;
+    }
+    .wish-tag:hover { border-color: var(--gold-1); }
+    .wish-tag.active {
+      background: linear-gradient(135deg, rgba(255,210,74,0.2) 0%, rgba(106,58,163,0.3) 100%);
+      border-color: var(--gold-1); color: var(--gold-1);
+    }
+    .wish-text {
+      width: 100%; min-height: 80px;
+      padding: 12px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line); border-radius: 8px;
+      color: var(--ink-1); font-size: 13px; line-height: 1.6;
+      font-family: inherit; resize: vertical; outline: none;
+    }
+    .wish-text:focus { border-color: var(--gold-1); }
+    .wish-text::placeholder { color: var(--ink-3); }
+
+    /* 愿望墙 */
+    .wish-wall { margin: 64px 0 0; }
+    .wish-wall-title {
+      color: var(--gold-1); font-size: 22px; text-align: center;
+      letter-spacing: 0.2em; margin: 0 0 24px;
+    }
+    .wish-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      max-width: 1100px; margin: 0 auto;
+    }
+    .wish-card-w {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px;
+      transition: all 0.2s;
+    }
+    .wish-card-w:hover {
+      background: rgba(255,210,74,0.05);
+      border-color: var(--line-2);
+      transform: translateY(-2px);
+    }
+    .wish-card-w.featured {
+      background: linear-gradient(135deg, rgba(255,210,74,0.12) 0%, rgba(106,58,163,0.18) 100%);
+      border: 2px solid var(--gold-1);
+    }
+    .wish-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .wish-tag-mini {
+      padding: 2px 8px; font-size: 11px;
+      background: rgba(106,58,163,0.3); border: 1px solid var(--line);
+      border-radius: 4px; color: var(--ink-1);
+    }
+    .wish-amount-mini {
+      font-size: 14px; color: var(--gold-1); font-weight: 600;
+    }
+    .wish-card-text {
+      font-size: 13px; color: var(--ink-1); line-height: 1.7;
+      margin: 0 0 10px; min-height: 44px;
+    }
+    .wish-card-foot {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+    .wish-card-dz {
+      font-size: 12px; color: var(--ink-2);
+      line-height: 1.6; padding-top: 8px;
+      border-top: 1px dashed rgba(255,210,74,0.15);
+    }
+
+    /* 愿望榜 */
+    .wish-leaderboard {
+      max-width: 800px; margin: 48px auto 0;
+      background: linear-gradient(180deg, rgba(74,31,122,0.15) 0%, rgba(26,9,53,0.25) 100%);
+      border: 1px solid var(--line-2); border-radius: 16px;
+      padding: 24px;
+    }
+    .lb-list { display: flex; flex-direction: column; gap: 8px; }
+    .lb-item {
+      display: grid; grid-template-columns: 40px 1fr auto;
+      align-items: center; gap: 12px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .lb-item:nth-child(1) { background: linear-gradient(90deg, rgba(255,210,74,0.15) 0%, transparent 100%); }
+    .lb-item:nth-child(2) { background: linear-gradient(90deg, rgba(192,192,192,0.1) 0%, transparent 100%); }
+    .lb-item:nth-child(3) { background: linear-gradient(90deg, rgba(205,127,50,0.1) 0%, transparent 100%); }
+    .lb-rank {
+      text-align: center; font-size: 14px; color: var(--ink-3); font-weight: 600;
+    }
+    .lb-rank.gold { color: var(--gold-1); font-size: 20px; }
+    .lb-rank.silver { color: #c0c0c0; font-size: 18px; }
+    .lb-rank.bronze { color: #cd7f32; font-size: 18px; }
+    .lb-text { color: var(--ink-1); }
+    .lb-count { color: var(--gold-1); font-weight: 600; }
+
+    /* 投币动画（用户点击时） */
+    .coin-fly {
+      position: fixed; width: 32px; height: 32px;
+      font-size: 28px; pointer-events: none; z-index: 10000;
+      transition: all 1.2s cubic-bezier(0.5, 0, 0.5, 1);
+    }
+
+    /* 响应式 */
+    @media (max-width: 900px) {
+      .wish-layout { grid-template-columns: 1fr; }
+      .wish-pool-wrap { position: static; }
+      .wish-grid { grid-template-columns: 1fr; }
+      .wish-amounts { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部 -->
+    <div class="top-nav">
+      <h1>🔮 天机道长 · 支付中心</h1>
+      <p>修行六十余载 · 度己度人</p>
+      <span class="badge-preview" id="modeBadge" hidden>演 示 模 式 · 未 连 接 支 付 后 端</span>
+    </div>
+
+    <!-- 订阅卡 -->
+    <div class="pricing-section">
+      <h2 class="section-title">会 员 订 阅</h2>
+      <p class="section-subtitle">解锁真后端 DeepSeek · 无限次问命</p>
+      <div class="pricing-grid">
+        <!-- 单次 -->
+        <div class="price-card">
+          <div class="price-icon">🎴</div>
+          <div class="price-name">单次详批</div>
+          <div class="price-desc">1 次完整八字 / 紫微 / 解梦详批</div>
+          <div class="price-amount"><span class="price-currency">¥</span>9.9</div>
+          <div class="price-period">一次性</div>
+          <ul class="price-features">
+            <li>1 次完整详批</li>
+            <li>真后端 DeepSeek</li>
+            <li>7 天内有效</li>
+          </ul>
+          <button class="btn btn-secondary" onclick="openPay('single')">立 即 测 算</button>
+        </div>
+        <!-- 月卡 -->
+        <div class="price-card recommended">
+          <div class="ribbon">最 受 欢 迎</div>
+          <div class="price-icon">📅</div>
+          <div class="price-name">月度会员</div>
+          <div class="price-desc">30 天无限次问命 + 真后端</div>
+          <div class="price-amount"><span class="price-currency">¥</span>29</div>
+          <div class="price-period">/ 月</div>
+          <ul class="price-features">
+            <li>30 天无限次</li>
+            <li>真后端 DeepSeek</li>
+            <li>7 种情绪感知</li>
+            <li>完整 PDF 报告</li>
+          </ul>
+          <button class="btn btn-primary" onclick="openPay('monthly')">开 通 会 员</button>
+        </div>
+        <!-- 年卡 -->
+        <div class="price-card">
+          <div class="price-icon">🎁</div>
+          <div class="price-name">年度会员</div>
+          <div class="price-desc">365 天无限次（省 ¥49）</div>
+          <div class="price-amount"><span class="price-currency">¥</span>299</div>
+          <div class="price-period">/ 年（折合 ¥25/月）</div>
+          <ul class="price-features">
+            <li>365 天无限次</li>
+            <li>真后端 DeepSeek</li>
+            <li>优先客服</li>
+            <li>未来新功能免费</li>
+          </ul>
+          <button class="btn btn-secondary" onclick="openPay('yearly')">一 年 畅 问</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 单次详批（大卡）-->
+    <div class="single-section">
+      <h2 class="section-title">单 次 详 批</h2>
+      <p class="section-subtitle">仅需一次，深度解读您的疑问</p>
+      <div class="single-card">
+        <h3>🔮 命 局 深 度 详 批</h3>
+        <p>八字排盘 + 紫微命宫 + 神煞飞星 + 大运流年<br>道长亲解，专属 PDF 报告</p>
+        <div class="price-amount" style="margin-bottom:24px;">
+          <span class="price-currency">¥</span>9.9
+        </div>
+        <button class="btn btn-primary" onclick="openPay('single')">开 始 详 批</button>
+      </div>
+    </div>
+
+    <!-- 打赏 -->
+    <div class="tip-section">
+      <h2 class="section-title">赏 道 长 一 杯 茶</h2>
+      <p class="section-subtitle">全凭心意 · 道业绵长</p>
+      <div class="tip-grid">
+        <div class="tip-card" onclick="openPay('tip_6')">
+          <div class="tip-emoji">🙏</div>
+          <div class="tip-amount">¥6</div>
+          <div class="tip-label">感 恩</div>
+        </div>
+        <div class="tip-card" onclick="openPay('tip_18')">
+          <div class="tip-emoji">🌸</div>
+          <div class="tip-amount">¥18</div>
+          <div class="tip-label">点 化</div>
+        </div>
+        <div class="tip-card featured" onclick="openPay('tip_66')">
+          <div class="tip-emoji">🏮</div>
+          <div class="tip-amount">¥66</div>
+          <div class="tip-label">大 善 缘</div>
+        </div>
+        <div class="tip-card" onclick="openPay('tip_128')">
+          <div class="tip-emoji">🎁</div>
+          <div class="tip-amount">¥128</div>
+          <div class="tip-label">道 业 之 赞</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设计说明与待定项属于站内部稿，已随本页上线移除（勿重新暴露给用户） -->
+
+    <!-- ============================================ -->
+    <!-- 🪙 许愿池 — 投币入池，写下心愿 -->
+    <!-- ============================================ -->
+    <div class="wish-section">
+      <h2 class="section-title">🪙 天 机 许 愿 池</h2>
+      <p class="section-subtitle">投 币 入 池 · 心 愿 成 真 · 道 长 亲 鉴</p>
+
+      <div class="wish-layout">
+        <!-- 左侧：池子 + 飘动硬币 -->
+        <div class="wish-pool-wrap">
+          <div class="wish-pool">
+            <!-- 水波纹 -->
+            <div class="ripple ripple-1"></div>
+            <div class="ripple ripple-2"></div>
+            <div class="ripple ripple-3"></div>
+            <!-- 莲花 -->
+            <div class="lotus" style="left: 20%; top: 30%;">🪷</div>
+            <div class="lotus" style="left: 70%; top: 50%;">🪷</div>
+            <div class="lotus" style="left: 45%; top: 65%;">🪷</div>
+            <!-- 锦鲤 -->
+            <div class="koi koi-big">
+              <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="koiRed" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#7f1d1d"/>
+                    <stop offset="40%" stop-color="#dc2626"/>
+                    <stop offset="55%" stop-color="#fff5f5"/>
+                    <stop offset="70%" stop-color="#dc2626"/>
+                    <stop offset="100%" stop-color="#7f1d1d"/>
+                  </linearGradient>
+                </defs>
+                <!-- 鱼身 -->
+                <ellipse cx="100" cy="50" rx="55" ry="20" fill="url(#koiRed)"/>
+                <!-- 白斑装饰 -->
+                <ellipse cx="85" cy="50" rx="15" ry="14" fill="white" opacity="0.6"/>
+                <ellipse cx="115" cy="50" rx="10" ry="12" fill="white" opacity="0.5"/>
+                <!-- 鱼鳞光晕 -->
+                <ellipse cx="70" cy="42" rx="25" ry="3" fill="white" opacity="0.4"/>
+                <!-- 鱼眼 -->
+                <circle cx="55" cy="45" r="3.5" fill="white"/>
+                <circle cx="55" cy="45" r="2.5" fill="#1f2937"/>
+                <circle cx="55.5" cy="44.5" r="0.8" fill="white"/>
+                <!-- 胸鳍 -->
+                <ellipse class="koi-fin" cx="90" cy="68" rx="10" ry="4" fill="#dc2626" opacity="0.9"/>
+                <!-- 腹鳍 -->
+                <ellipse class="koi-fin" cx="115" cy="70" rx="8" ry="3" fill="#b91c1c" opacity="0.9" style="animation-delay: 0.3s;"/>
+                <!-- 背鳍 -->
+                <path d="M 100 30 Q 110 18 120 30 Z" fill="#7f1d1d"/>
+                <!-- 鱼尾（摆动） -->
+                <g class="koi-tail">
+                  <path d="M 152 50 L 195 25 Q 188 50 195 75 Z" fill="#dc2626" opacity="0.9"/>
+                  <path d="M 152 50 L 195 25 Q 188 50 195 75 Z" fill="white" opacity="0.3"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="koi koi-small1">
+              <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="koiGold" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#b45309"/>
+                    <stop offset="50%" stop-color="#fbbf24"/>
+                    <stop offset="100%" stop-color="#b45309"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="100" cy="50" rx="50" ry="18" fill="url(#koiGold)"/>
+                <ellipse cx="80" cy="50" rx="12" ry="12" fill="#fef3c7" opacity="0.5"/>
+                <ellipse cx="70" cy="42" rx="22" ry="2" fill="white" opacity="0.4"/>
+                <circle cx="58" cy="45" r="3" fill="white"/>
+                <circle cx="58" cy="45" r="2" fill="#1f2937"/>
+                <ellipse class="koi-fin" cx="90" cy="66" rx="8" ry="3" fill="#b45309" opacity="0.9"/>
+                <path d="M 100 32 Q 108 22 116 32 Z" fill="#92400e"/>
+                <g class="koi-tail">
+                  <path d="M 148 50 L 195 28 Q 188 50 195 72 Z" fill="#fbbf24" opacity="0.9"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="koi koi-small2">
+              <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="koiWhite" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#cbd5e1"/>
+                    <stop offset="50%" stop-color="#f8fafc"/>
+                    <stop offset="100%" stop-color="#cbd5e1"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="100" cy="50" rx="48" ry="17" fill="url(#koiWhite)"/>
+                <ellipse cx="80" cy="50" rx="10" ry="10" fill="white"/>
+                <ellipse cx="70" cy="42" rx="20" ry="2" fill="white" opacity="0.6"/>
+                <circle cx="60" cy="45" r="2.8" fill="white"/>
+                <circle cx="60" cy="45" r="1.8" fill="#1f2937"/>
+                <ellipse class="koi-fin" cx="90" cy="64" rx="7" ry="3" fill="#cbd5e1" opacity="0.9"/>
+                <path d="M 100 33 Q 108 23 116 33 Z" fill="#94a3b8"/>
+                <g class="koi-tail">
+                  <path d="M 145 50 L 192 30 Q 185 50 192 70 Z" fill="#f1f5f9" opacity="0.95"/>
+                </g>
+              </svg>
+            </div>
+            <!-- 飘动硬币 -->
+            <div class="coin" style="left: 15%; animation-delay: 0s;">🪙</div>
+            <div class="coin" style="left: 35%; animation-delay: 1.2s;">🪙</div>
+            <div class="coin" style="left: 55%; animation-delay: 2.4s;">🪙</div>
+            <div class="coin" style="left: 75%; animation-delay: 0.6s;">🪙</div>
+            <div class="coin" style="left: 25%; animation-delay: 1.8s;">🪙</div>
+            <div class="coin" style="left: 65%; animation-delay: 3.0s;">🪙</div>
+            <div class="coin" style="left: 85%; animation-delay: 0.9s;">🪙</div>
+            <div class="coin" style="left: 45%; animation-delay: 2.1s;">🪙</div>
+            <!-- 池中央文字 -->
+            <div class="pool-text">
+              <div style="font-size: 14px; color: var(--gold-1); letter-spacing: 0.3em; margin-bottom: 8px;">天 机 池</div>
+              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em;">共 <b id="poolTotal" style="color: var(--gold-1);">—</b> 心愿</div>
+              <div style="font-size: 11px; color: var(--ink-2); letter-spacing: 0.15em; margin-top: 4px;">累计 <b id="poolAmount" style="color: var(--gold-1);">—</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：投币表单 -->
+        <div class="wish-form">
+          <h3 style="color: var(--gold-1); font-size: 20px; margin: 0 0 8px; letter-spacing: 0.15em;">投 币 许 愿</h3>
+          <p style="color: var(--ink-3); font-size: 12px; margin: 0 0 20px;">许下心愿 · 投入池中 · 道长亲鉴 · 心诚则灵</p>
+
+          <!-- 金额选择 -->
+          <div class="wish-amounts">
+            <div class="wish-amt active" data-amt="6" onclick="selectWishAmt(this)">¥6</div>
+            <div class="wish-amt" data-amt="18" onclick="selectWishAmt(this)">¥18</div>
+            <div class="wish-amt featured" data-amt="66" onclick="selectWishAmt(this)">¥66</div>
+            <div class="wish-amt" data-amt="128" onclick="selectWishAmt(this)">¥128</div>
+            <div class="wish-amt custom" onclick="selectWishAmt(this)">
+              <input type="number" id="wishCustomAmt" placeholder="自定义" min="1" max="9999" oninput="selectCustomWishAmt(this)" />
+            </div>
+          </div>
+
+          <!-- 愿望类别 -->
+          <div class="wish-tags">
+            <div class="wish-tag active" data-tag="综合" onclick="selectWishTag(this)">🙏 综合</div>
+            <div class="wish-tag" data-tag="事业" onclick="selectWishTag(this)">💼 事业</div>
+            <div class="wish-tag" data-tag="财运" onclick="selectWishTag(this)">💰 财运</div>
+            <div class="wish-tag" data-tag="爱情" onclick="selectWishTag(this)">💕 爱情</div>
+            <div class="wish-tag" data-tag="健康" onclick="selectWishTag(this)">🍀 健康</div>
+            <div class="wish-tag" data-tag="学业" onclick="selectWishTag(this)">📚 学业</div>
+          </div>
+
+          <!-- 愿望文字 -->
+          <textarea id="wishText" class="wish-text" placeholder="写下您的心愿（限 100 字）...&#10;例：愿 2026 年事业顺利，贵人相助。" maxlength="100"></textarea>
+          <div style="text-align: right; font-size: 11px; color: var(--ink-3); margin-top: 4px;">
+            <span id="wishCount">0</span> / 100
+          </div>
+
+          <!-- 投币按钮 -->
+          <button class="btn btn-primary" style="margin-top: 16px;" onclick="castCoin(event)">🪙 投 入 许 愿 池</button>
+          <p id="wishHint" style="text-align:center; color:var(--ink-2); font-size:12px; margin:10px 0 0; min-height:16px; line-height:1.6;"></p>
+          <p style="text-align: center; color: var(--ink-3); font-size: 11px; margin: 12px 0 0;">
+            愿望公开展示（脱敏）· 你的心意会随池水流转
+          </p>
+        </div>
+      </div>
+
+      <!-- 愿望墙（滚动展示）-->
+      <div class="wish-wall">
+        <h3 class="wish-wall-title">🌊 愿 望 墙 · 其 他 人 在 求 什 么</h3>
+        <div class="wish-grid" id="wishGrid">
+          <div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);font-size:13px;padding:28px 0;">愿 望 墙 加 载 中 …</div>
+        </div>
+
+        <!-- 愿望榜 -->
+        <div class="wish-leaderboard">
+          <h3 class="wish-wall-title">🏆 本 周 愿 望 榜</h3>
+          <div class="lb-list" id="lbList">
+            <div class="lb-empty" style="text-align:center;color:var(--ink-3);font-size:13px;padding:18px 0;">榜 单 加 载 中 …</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 支付弹窗（mock） -->
+  <div class="pay-modal" id="payModal">
+    <div class="pay-modal-content pay-modal-wrap">
+      <button class="modal-close" onclick="closePay()">×</button>
+      <h3>💎 支 付 确 认</h3>
+      <div class="order-info" id="orderInfo">请 选 择 商 品 后 点 击 下 单</div>
+      <div class="channel-tabs">
+        <div class="channel-tab active" data-channel="hupijiao" onclick="switchChannel('hupijiao')">
+          <span class="channel-emoji">💚</span>
+          微信 / 支付宝
+        </div>
+        <div class="channel-tab" data-channel="coinbase" onclick="switchChannel('coinbase')">
+          <span class="channel-emoji">₿</span>
+          加 密
+        </div>
+        <div class="channel-tab" data-channel="lemonsqueezy" onclick="switchChannel('lemonsqueezy')">
+          <span class="channel-emoji">💳</span>
+          海 外 卡
+        </div>
+      </div>
+      <div id="payBody"></div>
+      <button class="pay-action" id="payCheckBtn" onclick="checkPayOrder()">我 已 支 付</button>
+      <div class="security-note">HTTPS 全程加密 · 资金由第三方平台托管</div>
+      <div class="pay-legal" data-tj-compliance="1">
+        <p>排盘由算法计算，AI 只负责把它讲成好懂的话。所有内容仅供文化娱乐与自我反思参考，不构成医疗、法律、心理、财务或投资建议，不替代专业心理咨询与危机干预支持，也不保证任何结果。</p>
+        <p>排盘推算在您的浏览器本地完成，不上传服务器；只有在您主动发起 AI 对话时，已登记的出生资料才会随对话发送至服务器，用于生成解读。</p>
+        <p>付款后 7 日内、未消耗的详批可申请全额退款；已消耗的详批不予退款。
+           <a href="terms.html">服务条款与退款政策</a> · <a href="privacy.html">隐私政策</a></p>
+        <p>客服与退款申请：<a href="mailto:support@mysto.fun">support@mysto.fun</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/compliance.js?v=3"></script>
+  <script src="assets/pay.js?v=1"></script>
+  <script>
+    /* ============================================================
+     * 支付中心 —— 接后端真实下单
+     *
+     * 演示模式（TIANJI_API_BASE = ''）下不发起任何支付请求，
+     * 也不展示任何收款码 / 收款地址：假的收款信息会被用户当真。
+     * ============================================================ */
+    const PRODUCT_LABELS = {
+      single: '单次详批', monthly: '月度会员', yearly: '年度会员',
+      tip_6: '打赏 ¥6', tip_18: '打赏 ¥18', tip_66: '打赏 ¥66', tip_128: '打赏 ¥128',
+      wish_6: '许愿 ¥6', wish_18: '许愿 ¥18', wish_66: '许愿 ¥66', wish_128: '许愿 ¥128',
+    };
+    // LemonSqueezy 只配了单次/月度/年度三个 variant（见后端 config）
+    const LS_PRODUCTS = ['single', 'monthly', 'yearly'];
+
+    let payState = { key: null, channel: null, orderId: null };
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function payBody(html) {
+      document.getElementById('payBody').innerHTML = html;
+    }
+
+    function openPay(key) {
+      payState.key = key;
+      payState.channel = null;
+      document.getElementById('orderInfo').innerHTML =
+        '产品：<b>' + esc(PRODUCT_LABELS[key] || key) + '</b>';
+      document.getElementById('payModal').classList.add('show');
+      switchChannel('hupijiao');
+    }
+
+    function closePay() {
+      document.getElementById('payModal').classList.remove('show');
+    }
+
+    function switchChannel(ch) {
+      document.querySelectorAll('.channel-tab').forEach(function (t) { t.classList.remove('active'); });
+      var tab = document.querySelector('[data-channel="' + ch + '"]');
+      if (tab) tab.classList.add('active');
+      payState.channel = ch;
+      payState.orderId = null;
+      if (LS_PRODUCTS.indexOf(payState.key) === -1 && ch === 'lemonsqueezy') {
+        payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">'
+          + '该商品暂不支持海外卡渠道，请选择微信/支付宝或加密货币。</p>');
+        return;
+      }
+      createPayOrder(ch);
+    }
+
+    function createPayOrder(ch) {
+      if (!window.TJPay || window.TJPay.isDemo()) {
+        payBody('<p style="text-align:center; color:var(--ink-2); padding:28px 0;">'
+          + '演示模式：当前站点未连接支付后端，无法创建真实订单。<br>'
+          + '<span style="font-size:12px; color:var(--ink-3);">上线后此处会显示支付二维码或跳转第三方收银台。</span></p>');
+        return;
+      }
+      payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">正在创建订单…</p>');
+      window.TJPay.createOrder(payState.key, {
+        channel: ch,
+        currencyHint: ch === 'hupijiao' ? 'cny' : (ch === 'coinbase' ? 'crypto' : 'usd')
+      }).then(function (order) {
+        payState.orderId = order.order_id;
+        document.getElementById('orderInfo').innerHTML =
+          '订单号：<b style="font-family:monospace">' + esc(order.order_id) + '</b><br>'
+          + '产品：<b>' + esc(PRODUCT_LABELS[payState.key] || payState.key) + '</b><br>'
+          + '金额：<b>' + (order.currency === 'CNY' ? '¥' : '$') + Number(order.amount).toFixed(2) + '</b>';
+        var payUrl = order.pay_url || order.checkout_url || order.hosted_url || '';
+        var html = '';
+        if (order.qr_code && /^(https?:|data:)/.test(order.qr_code)) {
+          html += '<img class="tj-pay-qr" src="' + esc(order.qr_code) + '" alt="支付二维码" '
+            + 'style="margin:12px auto 6px; display:block;"/>';
+        }
+        if (payUrl) {
+          html += '<p style="text-align:center; color:var(--ink-2); font-size:13px; margin:10px 0;">'
+            + '<a class="tj-pay-link" href="' + esc(payUrl) + '" target="_blank" rel="noopener">打开收银台 →</a></p>';
+        }
+        html += '<p style="text-align:center; color:var(--ink-3); font-size:12px;">'
+          + '支付完成后点下方「我已支付」自动确认</p>';
+        payBody(html);
+      }).catch(function (err) {
+        payBody('<p style="text-align:center; color:#e0a0a5; font-size:13px; padding:20px 0;">'
+          + '下单失败：' + esc(err.message || err) + '</p>');
+      });
+    }
+
+    function checkPayOrder() {
+      if (!payState.orderId || !window.TJPay) return;
+      payBody('<p style="text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0;">正在核对订单…</p>');
+      window.TJPay.orderStatus(payState.orderId).then(function (o) {
+        if (o && o.status === 'paid') {
+          payBody('<p style="text-align:center; color:#9ad3a9; font-size:14px; padding:28px 0;">'
+            + '✓ 支付成功，详批已恢复。</p>');
+        } else {
+          payBody('<p style="text-align:center; color:var(--ink-2); font-size:13px; padding:20px 0;">'
+            + '当前状态：' + esc((o && o.status) || '查询失败')
+            + '。渠道回调通常在 1 分钟内到达，请稍后再试。</p>');
+        }
+      });
+    }
+
+    document.getElementById('payModal').addEventListener('click', function (e) {
+      if (e.target.id === 'payModal') closePay();
+    });
+    // ============================================================
+    // 🪙 许愿池交互（接后端真实数据；演示模式不伪造任何统计与愿望）
+    // ============================================================
+    // 后端只配了 4 个 wish 商品（¥6 / ¥18 / ¥66 / ¥128），自定义金额无法下单
+    const WISH_TIERS = { 6: 'wish_6', 18: 'wish_18', 66: 'wish_66', 128: 'wish_128' };
+    let wishState = { amount: 6, tag: '综合', text: '' };
+
+    function isDemoMode() {
+      return !window.TIANJI_API || window.TIANJI_API.demo();
+    }
+
+    function wishHint(msg, isError) {
+      var el = document.getElementById('wishHint');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = isError ? '#e0a0a5' : 'var(--ink-2)';
+    }
+
+    function setPoolText(id, text) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function selectWishAmt(el) {
+      document.querySelectorAll('.wish-amt').forEach(function (a) { a.classList.remove('active'); });
+      el.classList.add('active');
+      if (el.classList.contains('custom')) {
+        var input = document.getElementById('wishCustomAmt');
+        wishState.amount = parseInt(input.value, 10) || 0;
+        input.focus();
+      } else {
+        wishState.amount = parseInt(el.dataset.amt, 10);
+        document.getElementById('wishCustomAmt').value = '';
+      }
+      wishHint('');
+    }
+
+    function selectCustomWishAmt(input) {
+      document.querySelectorAll('.wish-amt').forEach(function (a) { a.classList.remove('active'); });
+      input.closest('.wish-amt').classList.add('active');
+      wishState.amount = parseInt(input.value, 10) || 0;
+    }
+
+    function selectWishTag(el) {
+      document.querySelectorAll('.wish-tag').forEach(function (t) { t.classList.remove('active'); });
+      el.classList.add('active');
+      wishState.tag = el.dataset.tag;
+    }
+
+    document.getElementById('wishText').addEventListener('input', function (e) {
+      wishState.text = e.target.value;
+      document.getElementById('wishCount').textContent = e.target.value.length;
+    });
+
+    function castCoin(e) {
+      var btn = (e && e.currentTarget) || document.querySelector('.wish-form .btn-primary');
+      if (!wishState.text.trim()) { wishHint('请 先 写 下 您 的 心 愿', true); return; }
+      var productKey = WISH_TIERS[wishState.amount];
+      if (!productKey) {
+        wishHint('暂 只 支 持 ¥6 / ¥18 / ¥66 / ¥128 四 档 金 额，请 选 择 预 设 档 位 后 再 投 币。', true);
+        return;
+      }
+      if (isDemoMode()) {
+        wishHint('演 示 模 式：当前站点未连接支付后端，无法创建真实许愿订单。', true);
+        return;
+      }
+
+      // 投币动画：从按钮飞向池子
+      var btnRect = btn.getBoundingClientRect();
+      var pool = document.querySelector('.wish-pool');
+      var poolRect = pool ? pool.getBoundingClientRect()
+        : { left: window.innerWidth / 2 - 30, top: window.innerHeight / 2 };
+      var coin = document.createElement('div');
+      coin.className = 'coin-fly';
+      coin.textContent = '🪙';
+      coin.style.left = (btnRect.left + btnRect.width / 2 - 16) + 'px';
+      coin.style.top = btnRect.top + 'px';
+      document.body.appendChild(coin);
+      setTimeout(function () {
+        coin.style.left = (poolRect.left + poolRect.width / 2 - 16) + 'px';
+        coin.style.top = (poolRect.top + poolRect.height / 2 - 16) + 'px';
+        coin.style.transform = 'rotate(720deg) scale(0.5)';
+        coin.style.opacity = '0';
+      }, 50);
+      setTimeout(function () { coin.remove(); }, 1300);
+
+      wishHint('正 在 创 建 订 单 …');
+      fetch(window.TIANJI_API.url('/api/wish/cast'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          product_key: productKey,
+          category: wishState.tag,
+          text: wishState.text,
+          channel: 'auto',
+          currency_hint: 'cny'
+        })
+      }).then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) throw new Error((j && (j.detail || j.message)) || ('创 建 订 单 失 败 ' + r.status));
+          return j;
+        });
+      }).then(function (data) {
+        var pay = data.pay || {};
+        var payUrl = pay.pay_url || pay.checkout_url || pay.hosted_url || '';
+        document.getElementById('orderInfo').innerHTML =
+          '订单号：<b style="font-family:monospace">' + esc(data.order_id || '') + '</b><br>'
+          + '心愿：<b>' + esc(wishState.text.substring(0, 30)) + (wishState.text.length > 30 ? '...' : '') + '</b><br>'
+          + '类别：<b>' + esc(wishState.tag) + '</b><br>'
+          + '金额：<b>¥' + Number(pay.amount || 0).toFixed(2) + '</b>';
+        var html = '';
+        if (pay.qr_code && /^(https?:|data:)/.test(pay.qr_code)) {
+          html += '<img class="tj-pay-qr" src="' + esc(pay.qr_code) + '" alt="支付二维码" '
+            + 'style="margin:12px auto 6px; display:block;"/>';
+        }
+        if (payUrl) {
+          html += '<p style="text-align:center; color:var(--ink-2); font-size:13px; margin:10px 0;">'
+            + '<a class="tj-pay-link" href="' + esc(payUrl) + '" target="_blank" rel="noopener">打开收银台 →</a></p>';
+        }
+        html += '<p style="text-align:center; color:var(--ink-3); font-size:12px;">'
+          + '支付完成后心愿才会进入池中</p>';
+        payBody(html);
+        document.getElementById('payModal').classList.add('show');
+        wishHint('订 单 已 创 建，请在弹窗中完成支付。');
+        loadWishPool();
+      }).catch(function (err) {
+        var msg = err && err.message ? err.message : String(err);
+        wishHint('投 币 失 败：' + msg, true);
+        payBody('<p style="text-align:center; color:#e0a0a5; font-size:13px; padding:20px 0;">投币失败：' + esc(msg) + '</p>');
+      });
+    }
+
+    /* ---------- 池子统计 / 愿望墙 / 愿望榜：只显示后端真实数据 ---------- */
+    function loadWishPool() {
+      var grid = document.getElementById('wishGrid');
+      var lb = document.getElementById('lbList');
+      if (isDemoMode()) {
+        setPoolText('poolTotal', '—');
+        setPoolText('poolAmount', '—');
+        if (grid) {
+          grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+            + 'font-size:13px;padding:28px 0;">演 示 模 式 · 愿 望 墙 未 载 入</div>';
+        }
+        if (lb) {
+          lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+            + 'font-size:13px;padding:18px 0;">演 示 模 式 · 榜 单 未 载 入</div>';
+        }
+        return;
+      }
+
+      fetch(window.TIANJI_API.url('/api/wishes/pool-stats'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          setPoolText('poolTotal', Number(s.wish_count || 0).toLocaleString());
+          setPoolText('poolAmount', '¥' + Number(s.total_yuan || 0).toLocaleString());
+        })
+        .catch(function () {
+          setPoolText('poolTotal', '—');
+          setPoolText('poolAmount', '—');
+        });
+
+      fetch(window.TIANJI_API.url('/api/wishes?limit=12'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!grid) return;
+          var list = (d && d.wishes) || [];
+          if (!list.length) {
+            grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:28px 0;">暂 时 没 有 人 许 愿</div>';
+            return;
+          }
+          grid.innerHTML = list.map(function (w) {
+            return '<div class="wish-card-w">'
+              + '<div class="wish-card-head">'
+              + '<span class="wish-tag-mini">' + esc(w.category_emoji || '') + ' ' + esc(w.category || '') + '</span>'
+              + '<span class="wish-amount-mini">¥' + (Number(w.amount_cents || 0) / 100).toFixed(0) + '</span>'
+              + '</div>'
+              + '<p class="wish-card-text">"' + esc(w.text || '') + '"</p>'
+              + '<div class="wish-card-foot">'
+              + '<span class="wish-card-time">' + esc(w.time_str || '') + '</span>'
+              + '<span class="wish-card-cs">🌟 ' + Number(w.resonance || 0) + ' 共鸣</span>'
+              + '</div>'
+              + '<div class="wish-card-dz"><span style="color:var(--gold-1);">道长批：</span>'
+              + esc(w.dazhang_reply || '') + '</div>'
+              + '</div>';
+          }).join('');
+        })
+        .catch(function () {
+          if (grid) {
+            grid.innerHTML = '<div class="wish-empty" style="grid-column:1/-1;text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:28px 0;">愿 望 墙 暂 时 无 法 载 入</div>';
+          }
+        });
+
+      fetch(window.TIANJI_API.url('/api/wishes/leaderboard?limit=5'), { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!lb) return;
+          var list = (d && d.leaderboard) || [];
+          if (!list.length) {
+            lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:18px 0;">本 周 暂 无 榜 单</div>';
+            return;
+          }
+          var medals = ['🥇', '🥈', '🥉'];
+          var colors = ['gold', 'silver', 'bronze'];
+          lb.innerHTML = list.map(function (item, i) {
+            return '<div class="lb-item">'
+              + '<span class="lb-rank' + (i < 3 ? ' ' + colors[i] : '') + '">' + (medals[i] || (i + 1)) + '</span>'
+              + '<span class="lb-text">' + esc(item.text || '') + '</span>'
+              + '<span class="lb-count">¥' + (Number(item.total_cents || 0) / 100).toLocaleString() + '</span>'
+              + '</div>';
+          }).join('');
+        })
+        .catch(function () {
+          if (lb) {
+            lb.innerHTML = '<div class="lb-empty" style="text-align:center;color:var(--ink-3);'
+              + 'font-size:13px;padding:18px 0;">榜 单 暂 时 无 法 载 入</div>';
+          }
+        });
+    }
+
+    loadWishPool();
+  </script>
+
+</body>
+</html>

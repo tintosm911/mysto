@@ -1,0 +1,54 @@
+{
+  "sixiang_map.jpg": {
+    "id": "scene_sixiang_map",
+    "kind": "scene",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "chat",
+      "social",
+      "deploy"
+    ],
+    "tags": [
+      "四象",
+      "青龙",
+      "白虎",
+      "朱雀",
+      "玄武",
+      "方位",
+      "太极",
+      "做旧纸"
+    ],
+    "source": "batch-2026-11-08c",
+    "license": "user-provided",
+    "note": "东方传统神兽图鉴【四象总览】。青龙白虎朱雀玄武环太极而立，标东南西北。宫位方位背景首选"
+  },
+  "dunhuang_zaojing.jpg": {
+    "id": "scene_dunhuang_zaojing",
+    "kind": "scene",
+    "character": null,
+    "pose": "full",
+    "emotion": "calm",
+    "usage": [
+      "comic",
+      "chat",
+      "social",
+      "deploy"
+    ],
+    "tags": [
+      "敦煌",
+      "藻井",
+      "千手观音",
+      "飞天",
+      "孔雀",
+      "金碧",
+      "彩绘",
+      "竖版"
+    ],
+    "source": "batch-2026-11-08d",
+    "license": "user-provided",
+    "note": "敦煌藻井。千手观音居中、飞天环绕、白孔雀与金鲤，色彩浓烈。顶级背景层，适合开篇与章节转场"
+  }
+}

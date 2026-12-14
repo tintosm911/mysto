@@ -1,0 +1,204 @@
+/* 天机阁 · 付费窗样式
+ *
+ * 变量作用域在遮罩根上，这样 pay-preview.html（不加载 styles.css）与主站都能用。
+ */
+
+.tj-pay-mask {
+  --pj-gold: #d4af37;
+  --pj-gold2: #e8d48b;
+  --pj-purple: #6b46c1;
+  --pj-bg1: #10062b;
+  --pj-bg2: #170a38;
+  --pj-ink1: #e8e4d8;
+  --pj-ink2: #b8b0c8;
+  --pj-ink3: #7a7390;
+  --pj-line: rgba(212, 175, 55, .18);
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: rgba(4, 1, 14, .82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.tj-pay-mask.show { display: flex; }
+
+.tj-pay-card {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 28px 26px 22px;
+  border: 1px solid var(--pj-line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--pj-bg2), var(--pj-bg1));
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(212, 175, 55, .06);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--pj-ink1);
+}
+
+.tj-pay-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pj-ink3);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tj-pay-close:hover { color: var(--pj-gold); background: rgba(212, 175, 55, .1); }
+
+.tj-pay-title {
+  margin: 0 32px 6px 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--pj-gold2);
+}
+
+.tj-pay-sub {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--pj-ink3);
+  line-height: 1.8;
+}
+
+.tj-pay-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .tj-pay-tiers { grid-template-columns: 1fr; }
+}
+
+.tj-pay-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 14px 14px;
+  border: 1px solid var(--pj-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .02);
+}
+.tj-pay-tier.is-featured { border-color: rgba(212, 175, 55, .42); background: rgba(212, 175, 55, .05); }
+
+.tj-pay-tier-name { font-size: 14px; font-weight: 600; color: var(--pj-ink1); }
+.tj-pay-tier-price { font-size: 26px; font-weight: 700; color: var(--pj-gold); line-height: 1.2; }
+.tj-pay-tier-price small { font-size: 12px; font-weight: 400; color: var(--pj-ink3); }
+.tj-pay-tier-desc { font-size: 12px; color: var(--pj-ink3); line-height: 1.7; flex: 1; }
+
+.tj-pay-buy {
+  margin-top: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--pj-gold);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pj-gold);
+  font-size: 13px;
+  font-family: inherit;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.tj-pay-buy:hover { background: var(--pj-gold); color: #1a0f33; }
+.tj-pay-buy:disabled { opacity: .45; cursor: not-allowed; }
+.tj-pay-tier.is-featured .tj-pay-buy { background: var(--pj-gold); color: #1a0f33; }
+.tj-pay-tier.is-featured .tj-pay-buy:hover { background: var(--pj-gold2); }
+
+.tj-pay-state {
+  margin-top: 14px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--pj-ink2);
+  line-height: 1.9;
+}
+.tj-pay-state:not(:empty) {
+  padding: 12px 14px;
+  border: 1px solid var(--pj-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .02);
+}
+.tj-pay-state.is-error { border-color: rgba(224, 108, 117, .45); color: #e0a0a5; }
+.tj-pay-state.is-ok { border-color: rgba(122, 201, 143, .45); color: #9ad3a9; }
+
+.tj-pay-qr {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 8px auto 6px;
+  padding: 6px;
+  background: #fff;
+  border-radius: 10px;
+}
+
+.tj-pay-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--pj-gold);
+  font-size: 13px;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.tj-pay-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+.tj-pay-again {
+  padding: 7px 12px;
+  border: 1px solid var(--pj-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pj-ink2);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tj-pay-again:hover { border-color: var(--pj-gold); color: var(--pj-gold); }
+
+.tj-pay-legal {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pj-line);
+}
+.tj-pay-legal p {
+  margin: 0 0 5px;
+  font-size: 11px;
+  line-height: 1.85;
+  color: var(--pj-ink3);
+}
+.tj-pay-legal a { color: var(--pj-gold); text-decoration: none; }
+.tj-pay-legal a:hover { text-decoration: underline; }
+
+/* 额度提示条（chat 面板底部 / 付费页） */
+.tj-quota-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 14px 2px;
+}
+.tj-quota-row:empty { display: none; }
+
+.tj-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(212, 175, 55, .25);
+  border-radius: 999px;
+  background: rgba(212, 175, 55, .07);
+  font-size: 11.5px;
+  color: #d8c98a;
+  letter-spacing: .03em;
+}
+.tj-quota.is-member { border-color: rgba(122, 201, 143, .35); background: rgba(122, 201, 143, .09); color: #9ad3a9; }
+.tj-quota.is-demo { border-color: rgba(127, 147, 166, .3); background: rgba(127, 147, 166, .08); color: #9aa5b5; }
+.tj-quota.is-empty { border-color: rgba(224, 108, 117, .4); background: rgba(224, 108, 117, .08); color: #e0a0a5; }
+.tj-quota[hidden] { display: none; }

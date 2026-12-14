@@ -1,0 +1,26 @@
+{
+  "general_baimiao.jpg": {
+    "id": "char_jiangjun_serious",
+    "kind": "character",
+    "character": "jiangjun",
+    "pose": "full",
+    "emotion": "serious",
+    "usage": [
+      "chat",
+      "comic",
+      "social",
+      "interact"
+    ],
+    "tags": [
+      "将军",
+      "白描",
+      "线稿",
+      "红绶",
+      "战甲",
+      "云纹"
+    ],
+    "source": "batch-2026-11-08b",
+    "license": "user-provided",
+    "note": "白描将军。红绶飘带的线稿战甲将军，无题名。战阵线与护主线"
+  }
+}
