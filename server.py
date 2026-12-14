@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from config import config
 from agent import chat
 from db.database import init_db
+from sse_stream import sse_events
 import tts_store
 from pay.auth import get_current_user, is_member, set_token_cookie
 from pay import orders as order_mgr
@@ -206,23 +207,30 @@ async def api_chat(req: ChatRequest, request: Request, user: dict = Depends(get_
     messages = [m.model_dump() for m in req.messages]
 
     async def event_gen():
-        try:
-            async for event in chat(
+        """把 chat() 的事件流转成 SSE，并在静默期插入心跳注释。
+
+        心跳为什么必须有，见 sse_stream.py 的模块文档：
+        Cloudflare 等中间设备是「连续 100 秒没收到字节就断连」，
+        LLM 思考期正好踩这个坑 —— 断连时服务端其实已经生成完并计费了。
+        """
+        async for chunk in sse_events(
+            chat(
                 messages=messages,
                 user_profile=req.user_profile,
                 memory_summary=req.memory_summary,
-            ):
-                data = json.dumps(event, ensure_ascii=False)
-                yield f"data: {data}\n\n"
-        except Exception as e:
-            err = json.dumps({"type": "error", "message": str(e)}, ensure_ascii=False)
-            yield f"data: {err}\n\n"
-        yield "data: [DONE]\n\n"
+            )
+        ):
+            yield chunk
 
     response = StreamingResponse(
         event_gen(),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            # nginx 专用：即使有人把 proxy_buffering 改回去了，这个头也能兜住
+            "X-Accel-Buffering": "no",
+        },
     )
     if hasattr(request.state, "new_token"):
         set_token_cookie(response, request.state.new_token)
