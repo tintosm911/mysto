@@ -1,0 +1,72 @@
+# ============================================================
+# 天机道长 · 后端 systemd 服务单元
+# ============================================================
+# 安装位置：/etc/systemd/system/tianji-bot.service
+# 启用：systemctl daemon-reload && systemctl enable --now tianji-bot
+#
+# 设计要点：
+#   1. 非 root 运行（User=tianji）
+#   2. 密钥放 /etc/tianji-bot/env（root:tianji 0600），不在代码目录里
+#   3. ProtectSystem=strict：除 db/ 外整棵文件系统只读
+#   4. 自动重启 + 日志进 journald
+
+[Unit]
+Description=天机道长 · 后端 API (FastAPI)
+Documentation=file:///opt/tianji-bot/DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tianji
+Group=tianji
+WorkingDirectory=/opt/tianji-bot
+
+# 密钥与运行配置（不在代码目录，避免 git / 备份 / 镜像泄露）
+EnvironmentFile=/etc/tianji-bot/env
+Environment=DEPLOY_ENV=prod
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/tianji-bot/.venv/bin/python server.py
+
+Restart=always
+RestartSec=5
+# 反复崩 5 次/分钟就停下来等人查（避免无限重启刷屏掩盖真因）
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# ---------- 安全加固 ----------
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# ★ 只有数据库目录可写（订单 / 用户 / 会员 / 许愿池）
+ReadWritePaths=/opt/tianji-bot/db
+
+# 资源上限：这个服务只是转发 LLM 请求，本地不跑模型
+MemoryMax=1024M
+TasksMax=256
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tianji-bot
+
+[Install]
+WantedBy=multi-user.target

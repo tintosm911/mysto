@@ -108,5 +108,62 @@ class Config:
     # ============================================================
     PUBLIC_BASE_URL: str = os.getenv("PUBLIC_BASE_URL", "http://localhost:7860")
 
+    # ============================================================
+    # 部署环境
+    # ============================================================
+    # dev  = 本地开发：容忍缺省值
+    # prod = 线上：关键配置缺失直接拒绝启动（见 _validate_prod_config）
+    DEPLOY_ENV: str = os.getenv("DEPLOY_ENV", "dev").strip().lower()
+    IS_PROD: bool = DEPLOY_ENV == "prod"
+
+
+def _origin_of(url: str) -> str:
+    """取 URL 的 origin（scheme://host[:port]），去掉路径部分。"""
+    u = (url or "").strip()
+    if "://" not in u:
+        return ""
+    scheme, rest = u.split("://", 1)
+    return f"{scheme}://{rest.split('/', 1)[0]}"
+
+
+def _validate_prod_config(cfg: "Config") -> None:
+    """生产环境的关键配置必须显式且自洽，否则**拒绝启动**。
+
+    为什么必须 fail-fast：
+      `PUBLIC_BASE_URL` 缺失时曾静默回落到 `http://localhost:7860`，
+      支付渠道的 notify_url / return_url 就会指向 localhost —— 回调永远收不到，
+      订单永远停在 pending，而且**不报任何错**，只在真实交易那一刻才暴露。
+      这类「静默到用户投诉才发现」的故障必须在启动阶段就炸掉。
+    """
+    if not cfg.IS_PROD:
+        return
+
+    problems = []
+    base = (cfg.PUBLIC_BASE_URL or "").strip()
+    if not base:
+        problems.append("PUBLIC_BASE_URL 未设置（webhook 回调地址会指向 localhost）")
+    elif not base.startswith("https://"):
+        problems.append(f"PUBLIC_BASE_URL 必须以 https:// 开头，当前为 {base!r}")
+    elif "localhost" in base or "127.0.0.1" in base:
+        problems.append(f"PUBLIC_BASE_URL 不能指向本机，当前为 {base!r}")
+
+    if not cfg.ALLOWED_ORIGINS:
+        problems.append("ALLOWED_ORIGINS 未设置")
+    elif "*" in cfg.ALLOWED_ORIGINS:
+        problems.append("ALLOWED_ORIGINS 含 '*'，生产环境禁止全开 CORS")
+
+    base_origin = _origin_of(base)
+    if base_origin and base_origin not in cfg.ALLOWED_ORIGINS:
+        problems.append(
+            f"ALLOWED_ORIGINS 未包含 PUBLIC_BASE_URL 的 origin {base_origin!r}"
+            f"（当前：{cfg.ALLOWED_ORIGINS}）"
+        )
+
+    if problems:
+        raise RuntimeError(
+            "生产环境配置校验失败（DEPLOY_ENV=prod）：\n  - " + "\n  - ".join(problems)
+        )
+
 
 config = Config()
+_validate_prod_config(config)

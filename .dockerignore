@@ -1,0 +1,54 @@
+# ============================================================
+# 天机道长 · Docker 构建上下文排除表
+# ============================================================
+# ⚠ 第一条就是 .env —— Docker 的 `COPY . .` 读的是**文件系统**，
+#   不是 git。.env 虽然被 .gitignore 忽略，但只要没有 .dockerignore，
+#   密钥就会被 COPY 进镜像层，任何能拉到镜像的人都能 `docker history` 出来。
+#   这是本项目历史上真实发生过的泄漏路径之一。
+
+# ---- 密钥与本地配置（绝不能进镜像） ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+deploy/env/
+
+# ---- 版本控制 ----
+.git
+.gitignore
+.github
+
+# ---- Python 缓存与虚拟环境 ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ---- 数据文件：数据库必须用卷挂载，不能烤进镜像 ----
+*.db
+*.db-shm
+*.db-wal
+db/*.db
+db/*.db-shm
+db/*.db-wal
+
+# ---- 测试与文档（镜像内不需要） ----
+tests/
+docs/
+*.md
+!README.md
+
+# ---- 部署脚本目录（宿主机用，不进镜像） ----
+deploy/
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

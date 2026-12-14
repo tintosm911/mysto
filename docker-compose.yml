@@ -1,0 +1,44 @@
+# ============================================================
+# 天机道长 · 后端编排（Docker 路线）
+# ============================================================
+# 用法：
+#   cp .env.example .env && 填好密钥
+#   docker compose up -d
+#   docker compose logs -f
+#
+# ⚠ env_file 指向的 .env 必须在 .dockerignore 里（已排除），
+#   否则密钥会进镜像层。
+
+services:
+  api:
+    build: .
+    image: tianji-bot:latest
+    container_name: tianji-bot
+    restart: always
+    # 密钥只在这个容器里，不写进镜像
+    env_file:
+      - .env
+    environment:
+      DEPLOY_ENV: prod
+      PORT: "7860"
+    ports:
+      # 只绑本机回环：外部一律走 nginx 反代，不把 7860 直接暴露到公网
+      - "127.0.0.1:7860:7860"
+    volumes:
+      # ★ 数据库持久化：订单 / 用户 / 会员 / 许愿池都在这里。
+      #   没有这个卷，`docker compose down` 一次就丢单。
+      - tianji-db:/app/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7860/api/health', timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  tianji-db:
