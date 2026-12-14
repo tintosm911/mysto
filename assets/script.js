@@ -222,7 +222,9 @@
     });
   }
   function renderBazi(r) {
-    const lunar = window.TJMystic.lunar.solarToLunar(...lunarFromResult(r));
+    const solar = solarFromResult();
+    // 计算依据：由站内引擎给出逐步推导（不另写一套算法）
+    const ex = window.TJMystic.bazi.explain(solar[0], solar[1], solar[2], solar[3]);
     const pillars = r.四柱;
     const labels = { '年柱': '年', '月柱': '月', '日柱': '日', '时柱': '时' };
     const shensha = computeShenSha(r);
@@ -287,6 +289,7 @@
         <div class="bazi-meta-item">用神<b>${r.用神}</b>·喜神<b>${r.喜神}</b>·忌神<b>${r.忌神}</b></div>
         <div class="bazi-meta-item">流年<b>${r.流年}</b></div>
       </div>
+      ${buildBaziBasis(ex)}
       <div class="bazi-block">
         <div class="bazi-block-title">五 行 旺 衰</div>
         <div class="bazi-wx-bars">${wxBars}</div>
@@ -394,10 +397,45 @@
       </div>
     </div>`;
   }
-  function lunarFromResult(r) {
-    // 从四柱反推公历：直接用当前表单值的话更准；这里取当前激活的表单
+  function solarFromResult() {
+    // 公历取自当前表单（比从四柱反推更准）；年 / 月 / 日 / 时
     const fd = new FormData(document.getElementById('baziForm'));
-    return [parseInt(fd.get('year'),10), parseInt(fd.get('month'),10), parseInt(fd.get('day'),10)];
+    return [
+      parseInt(fd.get('year'), 10), parseInt(fd.get('month'), 10),
+      parseInt(fd.get('day'), 10), parseInt(fd.get('hour'), 10)
+    ];
+  }
+  /** 站内农历表覆盖范围（引擎在范围外返回 null，不予编造） */
+  function lunarRangeNote() {
+    const r = window.TJMystic && window.TJMystic.lunar && window.TJMystic.lunar.范围;
+    return r ? `站内农历表覆盖 ${r.起始公历} 至 ${r.结束公历}` : '站内农历表覆盖范围未知';
+  }
+  /**
+   * 「计 算 依 据」区块：把四柱的来历摊开给用户看。
+   * 数据全部来自站内引擎 TJMystic.bazi.explain()，前端不做任何二次推算。
+   */
+  function buildBaziBasis(ex) {
+    if (!ex) {
+      return `<div class="bazi-block basis">
+        <div class="bazi-block-title">计 算 依 据</div>
+        <p class="basis-note">※ 此生辰超出站内农历表覆盖范围（${lunarRangeNote()}），暂无推算依据可展示。</p>
+      </div>`;
+    }
+    const item = (k, v, d) => `<div class="basis-item">
+        <div><span class="basis-k">${k}</span><span class="basis-v">${v}</span></div>
+        <div class="basis-d">${d}</div>
+      </div>`;
+    return `<div class="bazi-block basis">
+      <div class="bazi-block-title">计 算 依 据 · 每 一 步 都 写 得 出 来</div>
+      <div class="basis-row"><span class="basis-k">公 历</span><span class="basis-v2">${ex.公历.文本}</span></div>
+      <div class="basis-row"><span class="basis-k">农 历</span><span class="basis-v2">${ex.农历.文本}</span></div>
+      <div class="basis-sep">四 柱 如 何 得 来</div>
+      ${item('年 柱', ex.年柱.干支, ex.年柱.天干推导 + '　｜　' + ex.年柱.地支推导)}
+      ${item('月 柱', ex.月柱.干支, ex.月柱.月支推导 + '<br/>' + ex.月柱.月干推导)}
+      ${item('日 柱', ex.日柱.干支, ex.日柱.序号推导 + '<br/>' + ex.日柱.锚点)}
+      ${item('时 柱', ex.时柱.干支, ex.时柱.时支推导 + '<br/>' + ex.时柱.时干推导)}
+      <p class="basis-note">${ex.口径.map((x) => '※ ' + x).join('<br/>')}</p>
+    </div>`;
   }
 
   /* ----------- 神煞计算 ----------- */
@@ -435,7 +473,7 @@
     const tdTarget = tiandeMap[monthZhiIdx];
     if (tdTarget) {
       // 判断是干还是支
-      if (TIANGAN.includes(tdTarget)) {
+      if (window.TJMystic.bazi.TIANGAN.includes(tdTarget)) {
         if (allGan.includes(tdTarget)) found.push({ name: '天 德', branch: tdTarget, desc: '仁 厚 慈 祥、化 险 为 夷', color: 'gold' });
       } else {
         if (allZhi.includes(tdTarget)) found.push({ name: '天 德', branch: tdTarget, desc: '仁 厚 慈 祥、化 险 为 夷', color: 'gold' });
@@ -555,6 +593,12 @@
         return;
       }
       const r = window.TJMystic.zwei.buildChart(year, month, day, hour, gender);
+      if (!r) {
+        // 紫微以农历月 + 时支推导命宫，农历表外无据可依
+        zweiResult.innerHTML =
+          `<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无推算结果。</div>`;
+        return;
+      }
       renderZwei(r);
     });
   }
@@ -1140,6 +1184,12 @@
   function renderDate(y, m, d, hour, eventType) {
     const b = window.TJMystic.bazi.buildBazi(y, m, d, hour, 1);
     const l = window.TJMystic.lunar.solarToLunar(y, m, d);
+    if (!l) {
+      // 超出站内农历表覆盖范围：引擎返回 null，不予编造农历
+      document.getElementById('dateResult').innerHTML =
+        `<div class="pan-empty">该 日 期 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无推算结果。</div>`;
+      return;
+    }
     const dayGan = b.四柱.日柱[0];
     const yiJiMap = {
       '甲': { yi: ['祭祀','祈福','出行','入宅','安床'], ji: ['动土','破土','安葬'] },
@@ -1520,6 +1570,11 @@ ${body}
     const a = readFormWithFd(fd);
     const b = window.TJMystic.bazi.buildBazi(a.year, a.month, a.day, a.hour, a.gender);
     const l = window.TJMystic.lunar.solarToLunar(a.year, a.month, a.day);
+    if (!l) {
+      document.getElementById('dayunResult').innerHTML =
+        `<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无推算结果。</div>`;
+      return;
+    }
     const now = new Date();
     const cy = now.getFullYear();
     const dayunHtml = b.大运.map(d => `<div class="bazi-dayun"><div class="bazi-dayun-gz">${d.大运}</div><div class="bazi-dayun-age">${d.年龄}</div></div>`).join('');
@@ -1604,6 +1659,11 @@ ${body}
     const fd = new FormData(document.getElementById('yunxianForm'));
     const a = readFormWithFd(fd);
     const z = window.TJMystic.zwei.buildChart(a.year, a.month, a.day, a.hour, a.gender);
+    if (!z) {
+      document.getElementById('yunxianResult').innerHTML =
+        `<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无推算结果。</div>`;
+      return;
+    }
     const daiyanHtml = z.大限.slice(0, 6).map(d => `<div class="bazi-dayun"><div class="bazi-dayun-gz">${d.宫}</div><div class="bazi-dayun-age">${d.起始年龄}-${d.结束年龄}岁</div></div>`).join('');
     const stars = z.星曜;
     const palaceStars = Object.entries(stars).map(([n, s]) => `<div style="padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 11px;"><span style="color: var(--gold-2);">${n}</span>: <span style="color: var(--ink-2);">${(s||[]).join(' ') || '空'}</span></div>`).join('');
@@ -1624,6 +1684,11 @@ ${body}
     const fd = new FormData(document.getElementById('feixingForm'));
     const a = readFormWithFd(fd);
     const z = window.TJMystic.zwei.buildChart(a.year, a.month, a.day, a.hour, a.gender);
+    if (!z) {
+      document.getElementById('feixingResult').innerHTML =
+        `<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无推算结果。</div>`;
+      return;
+    }
     const svgHtml = buildZweiSVG(z);
     document.getElementById('feixingResult').innerHTML = `
       <div class="bazi-meta">
@@ -1669,6 +1734,10 @@ ${body}
     loadChengGuLib().then((CG) => {
       // 农历年月日（称骨以农历为准）
       const l = window.TJMystic.lunar.solarToLunar(a.year, a.month, a.day);
+      if (!l) {
+        say(`<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂 无 法 计 算 骨 重。</div>`);
+        return;
+      }
       // 时辰序：复用八字引擎排出的时柱地支（0 = 子），不另造一套
       const b = window.TJMystic.bazi.buildBazi(a.year, a.month, a.day, a.hour, a.gender);
       const shichenIdx = CHENGGU_DZ.indexOf(b.四柱.时柱[1]);
@@ -2664,6 +2733,12 @@ ${body}
     const now = new Date();
     const b = window.TJMystic.bazi.buildBazi(now.getFullYear(), now.getMonth()+1, now.getDate(), now.getHours(), 1);
     const l = window.TJMystic.lunar.solarToLunar(now.getFullYear(), now.getMonth()+1, now.getDate());
+    // 今天必在表内；表范围若变动则必须明说，不能静默出错
+    if (!l) {
+      document.getElementById('almanacResult').innerHTML =
+        `<div class="pan-empty">今 日 已 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}）。</div>`;
+      return;
+    }
     // 冲煞
     const chongMap = {'子':'午','丑':'未','寅':'申','卯':'酉','辰':'戌','巳':'亥','午':'子','未':'丑','申':'寅','酉':'卯','戌':'辰','亥':'巳'};
     const shenMap = {'子':'鼠','丑':'牛','寅':'虎','卯':'兔','辰':'龙','巳':'蛇','午':'马','未':'羊','申':'猴','酉':'鸡','戌':'狗','亥':'猪'};
@@ -2740,11 +2815,18 @@ ${body}
       try {
         const b = window.TJMystic.bazi.buildBazi(y, m, d, 12, 1);
         const l = window.TJMystic.lunar.solarToLunar(y, m, d);
+        // 超出站内农历表覆盖范围时引擎返回 null：明说「超出范围」，不留空白格
+        let lunarCell;
+        if (!l) {
+          lunarCell = '超出范围';
+        } else {
+          lunarCell = `${l.month}月${l.day}日`;
+        }
         const isWeekend = [0,6].includes(new Date(y, m-1, d).getDay());
         rows.push(`<tr style="${isWeekend ? 'background: rgba(139,92,246,0.06);' : ''}">
           <td style="padding:6px; border:1px solid #d4af37;">${d}</td>
           <td style="padding:6px; border:1px solid #d4af37;">${b.四柱.日柱}</td>
-          <td style="padding:6px; border:1px solid #d4af37;">${l.month}月${l.day}日</td>
+          <td style="padding:6px; border:1px solid #d4af37;">${lunarCell}</td>
         </tr>`);
       } catch (e) {}
     }
@@ -4201,6 +4283,12 @@ ${body}
         parseInt(fd.get('day'),10), parseInt(fd.get('hour'),10),
         parseInt(fd.get('gender'),10)
       );
+      if (!data) {
+        const el = document.getElementById('zweiResult');
+        if (el) el.innerHTML =
+          `<div class="pan-empty">该 生 辰 超 出 站 内 农 历 表 覆 盖 范 围（${lunarRangeNote()}），暂无报告可生成。</div>`;
+        return;
+      }
       openReportWindow('zwei', data);
     }
   });

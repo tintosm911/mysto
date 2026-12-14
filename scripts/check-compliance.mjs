@@ -71,7 +71,7 @@ const SCAN_EXT = new Set(['.html', '.js', '.css']);
 
 /** 合规声明来源（Task 1 单一真相源）：运行时载入，四条对外声明单独过 A/B 两轮 */
 const COMPLIANCE_REL = 'assets/compliance.js';
-const COMPLIANCE_IDS = ['D1', 'D2', 'D3', 'D1_SHORT'];
+const COMPLIANCE_IDS = ['D0', 'D1', 'D2', 'D3', 'D1_SHORT'];
 
 /** HTML 标签属性值：这些属性承载用户可见文案（meta description / alt / 按钮 / 占位符…） */
 const HTML_ATTR_RE = /\b(?:content|alt|placeholder|title|aria-label|value)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;

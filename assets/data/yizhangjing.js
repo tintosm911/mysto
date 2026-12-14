@@ -121,8 +121,12 @@ window.YZJ = (function () {
   function cDay(mg, d, sun) { return move(mg, sun ? (d - 1) : -(d - 1)); }
   function cHour(dg, hz, sun) { var h = ZHI.indexOf(hz); return move(dg, sun ? h : -h); }
   function paipan(year, month, day, hour, isMan, sunni) {
+    // 真实排盘依赖外部农历库（Solar.fromYmdHms）。站内未引入该库，
+    // 一掌经页面走 script.js 内的简化算法。此处仅在依赖存在时提供能力，
+    // 否则返回 null，避免调用方拿到 ReferenceError。
+    if (typeof window.Solar === 'undefined' || !window.Solar || typeof window.Solar.fromYmdHms !== 'function') return null;
     sunni = sunni || 1; isMan = !!isMan;
-    var solar = Solar.fromYmdHms(year, month, day, hour != null ? hour : 12, 0, 0);
+    var solar = window.Solar.fromYmdHms(year, month, day, hour != null ? hour : 12, 0, 0);
     var lunar = solar.getLunar();
     var lm = Math.abs(lunar.getMonth());
     if (lunar.getMonth() < 0 && lunar.getDay() >= 15) lm = lm + 1;

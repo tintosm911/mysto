@@ -970,7 +970,10 @@
         if (!window.TJMystic || !window.TJMystic.zwei || !window.TJMystic.zwei.buildChart) {
           return { error: '本地紫微算法未加载，来客可稍后再试。' };
         }
-        return window.TJMystic.zwei.buildChart(b.year, b.month, b.day, h, s);
+        const chart = window.TJMystic.zwei.buildChart(b.year, b.month, b.day, h, s);
+        // 紫微以农历月 + 时支推导命宫；农历表外引擎返回 null
+        if (!chart) return { error: '来客生辰超出站内农历表覆盖范围，暂无法排紫微盘。' };
+        return chart;
       } catch (e) {
         return { error: '本地紫微排盘出了岔子，请稍后再试。' };
       }
@@ -1336,21 +1339,21 @@
     el.classList.add('active');
     WishState.tag = el.dataset.tag || '综合';
   }
-  function castCoin() {
+  function castCoin(ev) {
     const textEl = document.getElementById('wishText');
     WishState.text = (textEl && textEl.value || '').trim();
     if (!WishState.text) { alert('请写下您的心愿'); return; }
     if (!WishState.amount || WishState.amount < 1) { alert('请选择或输入金额（最低 ¥1）'); return; }
-    const btn = event.target;
-    const btnRect = btn.getBoundingClientRect();
+    const btn = (ev && ev.target) || null;
     const pool = document.querySelector('.wish-pool');
     if (!pool) { alert('许愿池未找到'); return; }
     const poolRect = pool.getBoundingClientRect();
+    const btnRect = (btn && btn.getBoundingClientRect) ? btn.getBoundingClientRect() : null;
     const coin = document.createElement('div');
     coin.className = 'wish-coin-fly';
     coin.textContent = '🪙';
-    coin.style.left = (btnRect.left + btnRect.width/2 - 16) + 'px';
-    coin.style.top = btnRect.top + 'px';
+    coin.style.left = (btnRect ? btnRect.left + btnRect.width / 2 - 16 : poolRect.left + poolRect.width / 2 - 16) + 'px';
+    coin.style.top = (btnRect ? btnRect.top : poolRect.top + poolRect.height / 2 - 16) + 'px';
     document.body.appendChild(coin);
     setTimeout(() => {
       coin.style.left = (poolRect.left + poolRect.width/2 - 16) + 'px';

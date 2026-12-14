@@ -67,8 +67,44 @@
     const dz = DIZHI_L[((year - 4) % 12 + 12) % 12];
     return tg + dz;
   }
+  function jdToGregorian(jd) {
+    const a = jd + 32044;
+    const b = Math.floor((4 * a + 3) / 146097);
+    const c = a - Math.floor((146097 * b) / 4);
+    const d = Math.floor((4 * c + 3) / 1461);
+    const e = c - Math.floor((1461 * d) / 4);
+    const m = Math.floor((5 * e + 2) / 153);
+    return {
+      year: 100 * b + d - 4800 + Math.floor(m / 10),
+      month: m + 3 - 12 * Math.floor(m / 10),
+      day: e - Math.floor((153 * m + 2) / 5) + 1
+    };
+  }
+  /** 站内农历表覆盖的最后一天（公历 JDN）：累加 1900–2100 各农历年的天数 */
+  const LUNAR_TABLE_END_JD = (function () {
+    let sum = 0;
+    for (let y = 1900; y <= 1900 + LUNAR_INFO.length - 1; y++) sum += lunarYearDays(y);
+    return BASE_JD + sum - 1;
+  })();
+  const LUNAR_RANGE = (function () {
+    const s = jdToGregorian(BASE_JD);
+    const e = jdToGregorian(LUNAR_TABLE_END_JD);
+    const p = (v) => String(v).padStart(2, '0');
+    return {
+      起始公历: `${s.year}-${p(s.month)}-${p(s.day)}`,
+      结束公历: `${e.year}-${p(e.month)}-${p(e.day)}`,
+      起始JDN: BASE_JD,
+      结束JDN: LUNAR_TABLE_END_JD
+    };
+  })();
   function solarToLunar(year, month, day) {
     const jd = jdFromGregorian(year, month, day);
+    // 超出站内农历表覆盖范围时返回 null，不予编造：
+    //   · 表头之前（如 1900-01-01）→ offset 为负，会算出「初一 −29 日」这种负日；
+    //   · 表尾之后（如 2101-01-29 起）→ LUNAR_INFO 已无该年数据，会按「348 天年 +
+    //     每月 29 天」凭空造出一套**不存在的农历**（实测 2101-02-01 被算成 2101 正月初四）。
+    // 两者都会污染紫微命宫 / 称骨骨重 / 万年历，必须明说「不在覆盖范围」而不是硬算。
+    if (jd < BASE_JD || jd > LUNAR_TABLE_END_JD) return null;
     let offset = jd - BASE_JD;
     let lYear = 1900;
     while (offset >= lunarYearDays(lYear)) { offset -= lunarYearDays(lYear); lYear++; }
@@ -97,7 +133,7 @@
     const zodiac = DIZHI_ZODIAC[((lYear - 4) % 12 + 12) % 12];
     return { year: lYear, month: lMonth, leap: isLeap, day: lDay, ganzhi, zodiac };
   }
-  const lunar = { solarToLunar };
+  const lunar = { solarToLunar, 范围: LUNAR_RANGE };
 
   // ============== bazi_engine.ts · 八字排盘 ==============
   const TIANGAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
@@ -305,7 +341,122 @@
       }
     };
   }
-  const bazi = { buildBazi };
+  // ============== 八字推导说明（可验证计算依据） ==============
+  // 本段只把站内既有算法「摊开给人看」，不重新实现任何推算：
+  //   · 四柱干支一律取自 buildBazi()（同一份算法，逐字一致）；
+  //   · 中间量一律调用既有内部函数（getGanzhiForDate / getMonthGan / getShiGan / getShichen / jdFromGregorian）；
+  //   · 文本里出现的每个数字都是当场算出来的，不写死期望值。
+  // 五虎遁口诀（按「寅月起干」分组，起干取自上方 WUHU 同一张表）
+  const WUHU_JUE = { '丙':'甲己丙作首', '戊':'乙庚戊为头', '庚':'丙辛庚起', '壬':'丁壬壬位', '甲':'戊癸甲寅' };
+  // 五鼠遁口诀（按「子时起干」分组，起干取自上方 WUSHU 同一张表）
+  const WUSHU_JUE = { '甲':'甲己还加甲', '丙':'乙庚丙作首', '戊':'丙辛戊子起', '庚':'丁壬庚子居', '壬':'戊癸壬子途' };
+  // 十二时辰对应的公历小时区间（与 getShichen 的分界一一对应）
+  const SHICHEN_HOURS = ['23–1','1–3','3–5','5–7','7–9','9–11','11–13','13–15','15–17','17–19','19–21','21–23'];
+  const CN_DIGITS = ['零','一','二','三','四','五','六','七','八','九'];
+  const DAY_ANCHOR = { year: 1949, month: 10, day: 1 };   // 公开锚点：1949-10-01 = 甲子
+
+  function cnNumber(n) {
+    if (!Number.isInteger(n) || n < 1 || n > 99) return String(n);
+    if (n < 10) return CN_DIGITS[n];
+    if (n === 10) return '十';
+    if (n < 20) return '十' + CN_DIGITS[n - 10];
+    const tens = Math.floor(n / 10), rest = n % 10;
+    return (tens === 3 ? '三十' : CN_DIGITS[tens] + '十') + (rest ? CN_DIGITS[rest] : '');
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function explainBazi(year, month, day, hour) {
+    // 输入校验：非法输入返回 null，绝不抛异常（前端会直接调用）
+    if (![year, month, day, hour].every(v => Number.isInteger(v))) return null;
+    if (year < 1000 || year > 9999) return null;
+    if (month < 1 || month > 12) return null;
+    if (day < 1 || day > 31) return null;
+    if (hour < 0 || hour > 23) return null;
+    if (day > new Date(year, month, 0).getDate()) return null;   // 例如 2 月 30 日会被 Date 自动进位
+
+    const bz = buildBazi(year, month, day, hour, 1)['四柱'];
+
+    /* ---- 年柱：干支纪年 (year − 4) ---- */
+    const yearGanIdx = ((year - 4) % 10 + 10) % 10;
+    const yearZhiIdx = ((year - 4) % 12 + 12) % 12;
+    const yearGan = TIANGAN[yearGanIdx];
+    const yearZhi = DIZHI[yearZhiIdx];
+
+    /* ---- 月柱：公历月固定建月（不按节气）+ 五虎遁 ---- */
+    const monthZhiIdx = (month + 1) % 12;                 // 正月建寅
+    const monthZhi = DIZHI[monthZhiIdx];
+    const monthlyGans = getMonthGan(yearGan).map(i => TIANGAN[i]);   // 引擎原函数：寅月起 12 个月的月干
+    const yinOrder = (monthZhiIdx + 10) % 12;            // 与 buildBazi 同式：月支序号 → 寅月起第几个月
+    const monthGan = monthlyGans[yinOrder];
+    const yinBranches = Array.from({ length: yinOrder + 1 }, (_, i) => DIZHI[(2 + i) % 12]);
+    const yinGans = monthlyGans.slice(0, yinOrder + 1);
+
+    /* ---- 日柱：儒略日 + 60 甲子 ---- */
+    const [dayTg] = getGanzhiForDate(year, month, day);  // 引擎原函数
+    const jdn = jdFromGregorian(year, month, day);
+    const dayIdx = ((jdn + 49) % 60 + 60) % 60;
+    const dayGanzhi = TIANGAN[dayIdx % 10] + DIZHI[dayIdx % 12];
+    const anchorJdn = jdFromGregorian(DAY_ANCHOR.year, DAY_ANCHOR.month, DAY_ANCHOR.day);
+    const anchorIdx = ((anchorJdn + 49) % 60 + 60) % 60;
+    const anchorGanzhi = TIANGAN[anchorIdx % 10] + DIZHI[anchorIdx % 12];
+
+    /* ---- 时柱：时辰 + 五鼠遁 ---- */
+    const shichenIdx = getShichen(hour);                  // 引擎原函数
+    const shiZhi = DIZHI[shichenIdx];
+    const shiStartGan = WUSHU[dayTg];
+    const shiGan = getShiGan(dayTg, shichenIdx);          // 引擎原函数
+    const shiBranches = Array.from({ length: shichenIdx + 1 }, (_, i) => DIZHI[i]);
+    const shiGans = Array.from({ length: shichenIdx + 1 }, (_, i) => TIANGAN[(TG_IDX[shiStartGan] + i) % 10]);
+
+    /* ---- 农历（引擎原函数） ---- */
+    const lunar = solarToLunar(year, month, day);
+    // 农历表外：引擎返回 null → 无据可依，不予编造（与 solarToLunar 的守卫一致）
+    if (!lunar) return null;
+    const lunarInRange = lunar.year >= 1900 && lunar.year <= 2100
+      && lunar.month >= 1 && lunar.month <= 12
+      && lunar.day >= 1 && lunar.day <= 30;
+    const lunarText = lunarInRange
+      ? `${lunar.ganzhi}年 ${lunar.leap ? '闰' : ''}${cnNumber(lunar.month)} 月 ${cnNumber(lunar.day)}`
+      : `${lunar.ganzhi}年 ${lunar.leap ? '闰' : ''}${lunar.month} 月 ${lunar.day}（超出站内农历表范围：表基准 1900-01-31）`;
+
+    return {
+      公历: {
+        年: year, 月: month, 日: day, 时: hour,
+        文本: `${year}-${pad2(month)}-${pad2(day)} ${hour} 时`
+      },
+      农历: {
+        年: lunar.year, 月: lunar.month, 日: lunar.day, 闰: lunar.leap,
+        干支: lunar.ganzhi, 生肖: lunar.zodiac, 文本: lunarText
+      },
+      年柱: {
+        干支: bz['年柱'],
+        天干推导: `(${year} − 4) mod 10 = ${yearGanIdx} → 第 ${yearGanIdx + 1} 位「${yearGan}」`,
+        地支推导: `(${year} − 4) mod 12 = ${yearZhiIdx} → 第 ${yearZhiIdx + 1} 位「${yearZhi}」`
+      },
+      月柱: {
+        干支: bz['月柱'],
+        月支推导: `公历月 ${month} → 月支序号 (${month} + 1) mod 12 = ${monthZhiIdx} → 第 ${monthZhiIdx + 1} 位「${monthZhi}」（公历月固定建月，不按节气分界）`,
+        月干推导: `五虎遁「${WUHU_JUE[WUHU[yearGan]]}」→ ${yinBranches.join('')}… 对应 ${yinGans.join('')}… → 取「${monthGan}」`
+      },
+      日柱: {
+        干支: bz['日柱'],
+        儒略日: jdn,
+        序号推导: `(${jdn} + 49) mod 60 = ${dayIdx} → 第 ${dayIdx + 1} 位「${dayGanzhi}」`,
+        锚点: `锚点：${DAY_ANCHOR.year}-${pad2(DAY_ANCHOR.month)}-${pad2(DAY_ANCHOR.day)} = ${anchorGanzhi}（(JDN ${anchorJdn} + 49) mod 60 = ${anchorIdx}）`
+      },
+      时柱: {
+        干支: bz['时柱'],
+        时支推导: `${hour} 时 → ${shiZhi}时（${SHICHEN_HOURS[shichenIdx]} 时）`,
+        时干推导: `五鼠遁「${WUSHU_JUE[shiStartGan]}」→ ${shiBranches.join('')}… 对应 ${shiGans.join('')}… → 取「${shiGan}」`
+      },
+      口径: [
+        '日柱以公历当日为界，不区分早晚子时（23 时后仍归当日）。',
+        '月柱按公历月固定建月，不按节气分界，与节气排盘的月柱可能不同。',
+        '时辰按所填时刻直接取用，未做真太阳时校正。'
+      ]
+    };
+  }
+  const bazi = { buildBazi, explain: explainBazi, TIANGAN, DIZHI };
 
   // ============== zwei_engine.ts · 紫微斗数 ==============
   const GONG_NAMES = ['命宫','兄弟宫','夫妻宫','子女宫','财帛宫','疾厄宫','迁移宫','交友宫','官禄宫','田宅宫','福德宫','父母宫'];
@@ -342,6 +493,8 @@
   function buildChart(year, month, day, hour, gender) {
     if (gender === undefined) gender = 1;
     const l = solarToLunar(year, month, day);
+    // 紫微命宫 / 身宫以「农历月 + 时支」推导，农历表外无据可依 → 返回 null，不予编造
+    if (!l) return null;
     const lyr = l.year, lmo = l.month, lday = l.day;
     const shichenIdx = getShichen(hour);
     const yearTg = TIANGAN[((lyr - 4) % 10 + 10) % 10];
