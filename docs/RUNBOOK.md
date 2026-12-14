@@ -149,7 +149,33 @@ node scripts/check-secrets.mjs     # 密钥泄漏扫描
 3. **买服务器** —— 清单见 `DEPLOY.md` §1
 4. **补 10 个支付密钥** —— 虎皮椒 2 + LemonSqueezy 7 + Coinbase 2（`.env.example` 里有清单）
 5. **提供 GitHub PAT** —— `gh` 未登录、无 credential helper；
-   前后端已合并为一个仓库，给一个 PAT 就能一次推走全部 40+ 个提交
+   前后端已合并为一个仓库，给一个 PAT 就能一次推走全部本地提交
+
+### 拿到 PAT 之后怎么推
+
+本机已备好一键脚本（**在仓库外**，不进版本库）：
+
+```powershell
+cd C:\Users\Administrator\.minimax-agent-cn\projects
+.\push-to-github.ps1 -Pat "ghp_你的token"
+```
+
+脚本会先跑一遍全部门禁（不过就不推），再推 `main`，最后核对远端 HEAD。
+PAT 只存在于这一次进程的环境变量里：不进 URL、不进 `.git/config`、不进命令行、不落盘。
+
+推完看 CI：<https://github.com/tintosm911/mysto/actions>
+
+### 代码已经备份在哪（不依赖远端）
+
+| 文件 | 内容 |
+|---|---|
+| `D:\天机阁-灾备\mysto-20261214.bundle` | 合并后的完整仓库（含前端 28 个提交的历史），`git clone` 可直接还原 |
+| `D:\天机阁-灾备\tianji-ge-standalone.bundle` | 合并前的独立前端仓库（28 个提交） |
+| `D:\天机阁-灾备\私密配置-20261214.bundle` | `.env` + 数据库 + 恢复指引 + AGENT 记忆（**仅本机，绝不进远端**） |
+| `E:\天机阁-灾备\` | 上面三份的同款副本（另一块盘） |
+
+恢复方式：`git clone D:\天机阁-灾备\mysto-20261214.bundle mysto`。
+
 
 ---
 
