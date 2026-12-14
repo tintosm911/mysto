@@ -1,0 +1,45 @@
+name: CI
+
+# 门禁跑在 GitHub 的云端机器上 —— 不依赖任何人的本地电脑。
+# 推上远端之后，前端的每一处改动都会在云端被自动检查。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    name: 前端门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 语法检查（全部 JS 文件）
+        run: |
+          find assets scripts tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 \
+            | while IFS= read -r -d '' f; do node --check "$f"; done
+
+      - name: 测试
+        # 不加引号：交给 shell 展开成显式文件列表，跨 Node 版本最稳
+        run: node --test tests/*.test.mjs
+
+      - name: 门禁 · 禁用词扫描
+        run: node scripts/check-compliance.mjs
+
+      - name: 门禁 · 未定义自由标识符
+        run: node scripts/check-free-identifiers.mjs
+
+      - name: 门禁 · HTML 内联脚本（标签配平 + 逐段语法）
+        run: node scripts/check-inline-scripts.mjs
+
+      - name: 门禁 · 素材清单校验
+        run: node scripts/validate-assets.mjs .
