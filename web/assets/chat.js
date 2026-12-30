@@ -22,6 +22,22 @@
     ? ''
     : String(window.TIANJI_API_BASE);
 
+  /**
+   * 拼 URL —— 走 config.js 的唯一真相源（window.TIANJI_API.url）。
+   *
+   * ★ 不要在这里写 CHAT_API_BASE + '/api/xxx'：
+   *   基址是 '/api' 时会拼出 '/api/api/xxx'，演示模式（基址为空）恰好拼对，
+   *   所以这个错在开发期不显形，一上线全站 404。
+   *   TIANJI_API.url 会判断基址是否已含 /api，四种基址都拼得对。
+   */
+  function apiUrl(path) {
+    if (window.TIANJI_API && typeof window.TIANJI_API.url === 'function') {
+      return window.TIANJI_API.url(path);
+    }
+    // config.js 没加载：退回路径本身（路径已含 /api，同域下依然正确）
+    return path;
+  }
+
   // ============================================================
   // DOM
   // ============================================================
@@ -214,7 +230,7 @@
   // ============================================================
   async function speakEdge(text, voice) {
     try {
-      const r = await fetch(CHAT_API_BASE + '/api/tts', {
+      const r = await fetch(apiUrl('/api/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, voice: voice || undefined }),
@@ -437,7 +453,7 @@
   async function loadVoices() {
     const sel = document.getElementById('tj-voice-select');
     try {
-      const r = await fetch(CHAT_API_BASE + '/api/voices');
+      const r = await fetch(apiUrl('/api/voices'));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (!sel) return;
@@ -725,7 +741,7 @@
     try {
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 2000);
-      const r = await fetch(CHAT_API_BASE + '/api/health', { signal: ctrl.signal });
+      const r = await fetch(apiUrl('/api/health'), { signal: ctrl.signal });
       clearTimeout(tid);
       State.demoMode = !r.ok;
     } catch (e) {
@@ -1184,7 +1200,7 @@
     try {
       controller = new AbortController();
       State.currentController = controller;
-      const resp = await fetch(CHAT_API_BASE + '/api/chat', {
+      const resp = await fetch(apiUrl('/api/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1307,90 +1323,6 @@
     }
   }
 
-  // ============================================================
-  // 🪙 许愿池交互（演示模式：点击 → 硬币飞入池）
-  // ============================================================
-  const WishState = { amount: 6, tag: '综合', text: '' };
-
-  function selectWishAmt(el) {
-    document.querySelectorAll('.wish-amt').forEach(a => a.classList.remove('active'));
-    if (el.classList.contains('custom')) {
-      el.classList.add('active');
-      const input = document.getElementById('wishCustomAmt');
-      if (input) {
-        WishState.amount = parseInt(input.value) || 0;
-        input.focus();
-      }
-    } else {
-      el.classList.add('active');
-      WishState.amount = parseInt(el.dataset.amt) || 0;
-      const input = document.getElementById('wishCustomAmt');
-      if (input) input.value = '';
-    }
-  }
-  function selectCustomWishAmt(input) {
-    document.querySelectorAll('.wish-amt').forEach(a => a.classList.remove('active'));
-    const wrap = input.closest('.wish-amt');
-    if (wrap) wrap.classList.add('active');
-    WishState.amount = parseInt(input.value) || 0;
-  }
-  function selectWishTag(el) {
-    document.querySelectorAll('.wish-tag').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
-    WishState.tag = el.dataset.tag || '综合';
-  }
-  function castCoin(ev) {
-    const textEl = document.getElementById('wishText');
-    WishState.text = (textEl && textEl.value || '').trim();
-    if (!WishState.text) { alert('请写下您的心愿'); return; }
-    if (!WishState.amount || WishState.amount < 1) { alert('请选择或输入金额（最低 ¥1）'); return; }
-    const btn = (ev && ev.target) || null;
-    const pool = document.querySelector('.wish-pool');
-    if (!pool) { alert('许愿池未找到'); return; }
-    const poolRect = pool.getBoundingClientRect();
-    const btnRect = (btn && btn.getBoundingClientRect) ? btn.getBoundingClientRect() : null;
-    const coin = document.createElement('div');
-    coin.className = 'wish-coin-fly';
-    coin.textContent = '🪙';
-    coin.style.left = (btnRect ? btnRect.left + btnRect.width / 2 - 16 : poolRect.left + poolRect.width / 2 - 16) + 'px';
-    coin.style.top = (btnRect ? btnRect.top : poolRect.top + poolRect.height / 2 - 16) + 'px';
-    document.body.appendChild(coin);
-    setTimeout(() => {
-      coin.style.left = (poolRect.left + poolRect.width/2 - 16) + 'px';
-      coin.style.top = (poolRect.top + poolRect.height/2 - 16) + 'px';
-      coin.style.transform = 'rotate(720deg) scale(0.4)';
-      coin.style.opacity = '0';
-    }, 50);
-    setTimeout(() => {
-      coin.remove();
-      const cntEl = document.getElementById('wishPoolCount');
-      const totEl = document.getElementById('wishPoolTotal');
-      if (cntEl) cntEl.textContent = (parseInt(cntEl.textContent.replace(/,/g, '') || '0') + 1).toLocaleString();
-      if (totEl) {
-        const oldY = parseFloat((totEl.textContent || '0').replace(/[¥,]/g, '')) || 0;
-        const newY = oldY + WishState.amount;
-        totEl.textContent = '¥' + newY.toLocaleString();
-      }
-      showWishToast('✅ 心愿已投：' + WishState.text.substring(0, 20) + (WishState.text.length > 20 ? '...' : ''));
-      if (textEl) textEl.value = '';
-      WishState.text = '';
-      const cnt2 = document.getElementById('wishCount');
-      if (cnt2) cnt2.textContent = '0';
-    }, 1300);
-  }
-  function showWishToast(text) {
-    const t = document.createElement('div');
-    t.textContent = text;
-    t.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,rgba(255,210,74,0.95) 0%,rgba(106,58,163,0.95) 100%);color:#1a0935;padding:12px 24px;border-radius:24px;font-size:14px;font-weight:600;z-index:10001;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
-    document.body.appendChild(t);
-    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.5s'; }, 1500);
-    setTimeout(() => t.remove(), 2200);
-  }
-
-  window.selectWishAmt = selectWishAmt;
-  window.selectCustomWishAmt = selectCustomWishAmt;
-  window.selectWishTag = selectWishTag;
-  window.castCoin = castCoin;
 
   // ============================================================
   // ⬆ 一键到顶按钮（v6.9）

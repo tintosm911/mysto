@@ -20,7 +20,8 @@
     orderId: null,       // 当前跟踪的订单
     timer: null,         // 轮询定时器
     payWindow: null,     // 收银台新窗口
-    created: false       // 付费窗容器是否已建
+    created: false,      // 付费窗容器是否已建
+    onPaid: null         // 本次支付的完成回调（许愿池等「后端已下单」场景用）
   };
 
   /* ============================================================
@@ -28,7 +29,9 @@
    * ============================================================ */
   function apiBase() { return window.TIANJI_API_BASE || ''; }
   function isDemo() { return apiBase() === ''; }
-  function url(p) { return apiBase() + p; }
+  /** 拼 URL 一律走 config.js 的唯一真相源
+   *  （自己拼 base + path 会在基址 '/api' 时拼出 '/api/api/xxx'） */
+  function url(p) { return window.TIANJI_API.url(p); }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -347,7 +350,57 @@
     if (typeof window.onTianjiPaid === 'function') {
       try { window.onTianjiPaid(State.orderId); } catch (e) { /* 忽略 */ }
     }
+    // 本次支付的完成回调（许愿池：支付成功 → 心愿入池 + 刷新愿望墙）
+    if (typeof State.onPaid === 'function') {
+      try { State.onPaid(State.orderId); } catch (e) { /* 忽略 */ }
+    }
     setTimeout(closePaywall, 1600);
+  }
+
+  /**
+   * 展示「后端已经创建好的订单」的收银台 + 轮询。
+   * 与 buy() 的区别：订单是别处创建的（许愿池调 /api/wish/cast），
+   * 这里只负责把收银台摆出来并盯住支付状态。
+   * @param {object} payData 后端返回的 pay 对象（pay_url / checkout_url / hosted_url / qr_code / amount / currency / channel）
+   * @param {object} opts {orderId, title, hint, onPaid}
+   */
+  function payPrepared(payData, opts) {
+    opts = opts || {};
+    payData = payData || {};
+    var mask = ensurePaywall();
+    mask.classList.add('show');
+
+    if (opts.title) mask.querySelector('.tj-pay-title').textContent = opts.title;
+    if (opts.hint) mask.querySelector('.tj-pay-sub').textContent = opts.hint;
+    mask.querySelector('.tj-pay-d1').textContent = D1;
+    mask.querySelector('.tj-pay-d3').textContent = D3;
+
+    State.orderId = opts.orderId || payData.order_id || '';
+    State.onPaid = typeof opts.onPaid === 'function' ? opts.onPaid : null;
+
+    var payUrl = payData.pay_url || payData.checkout_url || payData.hosted_url || '';
+    var currency = payData.currency || 'CNY';
+    var html = '订单号 <code>' + esc(State.orderId) + '</code>';
+    if (payData.amount != null) html += ' · 金额 ' + money(payData.amount, currency);
+    if (payData.channel) html += '<br>渠道：' + esc(payData.channel) + '。';
+    if (payData.qr_code && /^https?:|^data:/.test(payData.qr_code)) {
+      html += '<img class="tj-pay-qr" src="' + esc(payData.qr_code) + '" alt="支付二维码"/>';
+    }
+    html += '<div class="tj-pay-actions">';
+    if (payUrl) {
+      html += '<a class="tj-pay-link" href="' + esc(payUrl) + '" target="_blank" rel="noopener">打开收银台 →</a>';
+    }
+    html += '<button class="tj-pay-again" type="button">我已支付，查一下</button></div>';
+    setState(html);
+
+    if (payUrl && State.payWindow && !State.payWindow.closed) {
+      try { State.payWindow.location.href = payUrl; } catch (e) { /* 忽略 */ }
+    }
+    var again = document.querySelector('#tj-pay-mask .tj-pay-again');
+    if (again) again.addEventListener('click', checkPaid);
+
+    startPolling();
+    return true;
   }
 
   /* ---------- 轮询 ---------- */
@@ -393,6 +446,7 @@
     openPaywall: openPaywall,
     closePaywall: closePaywall,
     checkPaid: checkPaid,
+    payPrepared: payPrepared,
     isDemo: isDemo,
     apiBase: apiBase,
     url: url,
