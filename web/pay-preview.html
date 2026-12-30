@@ -10,7 +10,7 @@
     // API 基址（全站唯一配置入口，语义见 assets/config.js）
     //   ''（空串）→ 演示模式，不发起任何支付请求
     //   '/api'    → 正式上线推荐：同域反代
-    window.TIANJI_API_BASE = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
+    window.TIANJI_API_BASE = '';  // '' = 演示模式（一个网络请求都不发）；部署时由 deploy/set-api-base.sh 改成 '/api'
   </script>
   <script src="assets/config.js?v=1"></script>
   <style>
@@ -826,7 +826,7 @@
   </div>
 
   <script src="assets/compliance.js?v=3"></script>
-  <script src="assets/pay.js?v=1"></script>
+  <script src="assets/pay.js?v=2"></script>
   <script>
     /* ============================================================
      * 支付中心 —— 接后端真实下单

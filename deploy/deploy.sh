@@ -72,6 +72,9 @@ if [[ -d "$APP_DIR/web" ]]; then
   mkdir -p "$WEB_DIR"
   rsync -a --delete "$APP_DIR/web/" "$WEB_DIR/"
   chown -R root:root "$WEB_DIR"
+  # ★ 关键：rsync --delete 会把部署时改写的 API 基址覆盖回仓库里的演示模式。
+  # 不重新注入的话，站点会在每次更新后静默退化成「不联网的演示站」。
+  bash "$APP_DIR/deploy/set-api-base.sh" "$WEB_DIR"
 fi
 
 # ---------- 重启 ----------

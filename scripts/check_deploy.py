@@ -411,6 +411,38 @@ check("origin/main..HEAD" in deploy_md,
       "不提醒的话，没 push 的人根本不知道该走哪条路")
 
 # ============================================================
+section("[J] API 基址注入（防「上线了却是演示模式」）")
+# ============================================================
+# 静态站没有构建步骤，仓库里只能写死一份 API 基址，而安全默认是空串
+# （演示模式，一个网络请求都不发）。如果部署时不注入 /api，
+# 上线的就是一个「页面能开、按钮能点、但永远收不到数据」的站 —— 不报错。
+set_api = ROOT / "deploy" / "set-api-base.sh"
+check(set_api.exists(), "deploy/set-api-base.sh 存在",
+      "没有注入脚本 → 上线的是演示模式")
+if set_api.exists():
+    s = set_api.read_text(encoding="utf-8")
+    for page in ("index.html", "pay-preview.html", "pay-success.html"):
+        check(page in s, f"注入脚本覆盖 {page}",
+              f"{page} 没被覆盖 → 它的 API 基址仍是演示模式")
+    check("die" in s and "grep -q" in s,
+          "注入脚本改写后会回读校验",
+          "不回读校验 = 改写失败也照样上线（静默失败）")
+    check(s.count("die") >= 2,
+          "注入脚本在校验失败时中止",
+          "校验失败必须中止部署，不能带着演示模式上线")
+
+# 只认真正的命令行（^ + 空白 + bash），不认注释里出现的同名字符串 ——
+# 否则把调用注释掉，门禁照样全绿（曾经栽过：字符串包含匹配的空断言）。
+_inject_call = re.compile(r'^\s*bash\s+\S*set-api-base\.sh', re.M)
+check(_inject_call.search(install_sh) is not None,
+      "install.sh 会注入 API 基址",
+      "首次安装不注入 → 上线即演示模式")
+check(_inject_call.search(deploy_sh) is not None,
+      "deploy.sh 会重新注入 API 基址",
+      "★ rsync --delete 会覆盖掉部署时的改写；不重新注入的话，"
+      "站点会在每次更新后静默退化成不联网的演示站")
+
+# ============================================================
 # 结果
 # ============================================================
 total = PASSED + len(FAILURES)

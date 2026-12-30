@@ -631,5 +631,11 @@ const isMain = process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const { hardErrors } = report();
-  process.exit(hardErrors.length ? 1 : 0);
+  if (hardErrors.length) {
+    console.log('\n=== FAIL ===  存在运行期会炸的自由标识符。');
+    process.exit(1);
+  }
+  // 与其它门禁保持一致的结尾标志（CI 日志里一眼能看出结果）
+  console.log('\n=== PASS ===  没有跨文件私有符号引用，也没有全站找不到定义的标识符。');
+  process.exit(0);
 }

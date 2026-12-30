@@ -137,6 +137,13 @@ fi
 chown -R root:root "$WEB_DIR"
 
 # ---------------------------------------------------------------
+# 把 API 基址从演示模式改成正式基址。
+# 仓库里的默认值是 ''（演示模式，一个网络请求都不发）——
+# 不改的话，上线的是一个「页面能开、按钮能点、但永远收不到数据」的站，
+# 而且全程不报错。改完立刻回读校验，校验不过直接中止安装。
+bash "$APP_DIR/deploy/set-api-base.sh" "$WEB_DIR"
+
+# ---------------------------------------------------------------
 log "9/9 nginx + HTTPS"
 cat > /etc/nginx/sites-available/tianji <<NGINXEOF
 $(cat "$APP_DIR/deploy/nginx.conf")

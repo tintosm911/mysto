@@ -128,6 +128,48 @@ test('额度文案覆盖会员 / 剩余次数 / 已用完三种状态', () => {
   assert.match(TJPay.quotaText({ mode: 'none', need_purchase: true, remaining: 0, daily_free_remaining: 0, daily_free_total: 1 }), /已用完/);
 });
 
+test('接上后端时不再显示「演示模式…不实际扣款」提示（正式站不能对用户说不扣钱）', () => {
+  // 起因：那行提示是写死在 index.html 里的，接上后端也不会消失 ——
+  // 正式站上它就挂在付款按钮正上方，用户会以为投币不扣钱。
+  assert.ok(/id="wishDemoNote"/.test(home),
+    'index.html 的演示提示缺少 id="wishDemoNote"，无法按需移除');
+
+  const removed = [];
+  const runWith = (apiBase) => {
+    const el = { id: 'wishDemoNote', parentNode: { removeChild(n) { removed.push(n); } } };
+    const c = {
+      console, setTimeout, clearTimeout, setInterval, clearInterval,
+      fetch: () => Promise.reject(new Error('测试环境不联网')),
+      TIANJI_API_BASE: apiBase,
+      document: {
+        createElement: () => ({
+          style: {}, classList: { add() {}, remove() {} },
+          appendChild() {}, setAttribute() {}, addEventListener() {},
+          querySelector: () => null, querySelectorAll: () => [],
+          innerHTML: '', textContent: '', disabled: false, hidden: false,
+        }),
+        body: { appendChild() {} },
+        getElementById: (id) => (id === 'wishDemoNote' ? el : null),
+        querySelector: () => null, querySelectorAll: () => [],
+        addEventListener() {},
+      },
+    };
+    c.globalThis = c; c.window = c;
+    vm.createContext(c);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/config.js'), 'utf8'), c);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/pay.js'), 'utf8'), c);
+  };
+
+  removed.length = 0;
+  runWith('/api');
+  assert.equal(removed.length, 1,
+    '正式模式下「不实际扣款」提示没有被移除 —— 站点等于在告诉用户不扣钱');
+
+  removed.length = 0;
+  runWith('');
+  assert.equal(removed.length, 0, '演示模式应当保留这句提示');
+});
+
 /* ============================================================
  * 与后端交叉核对
  * ============================================================ */

@@ -1213,7 +1213,7 @@
               <span id="wishCount">0</span> / 100
             </div>
             <button class="btn btn-primary" style="margin-top: 12px;" onclick="castCoin(event)">🪙 投 入 许 愿 池</button>
-            <p style="text-align: center; color: var(--ink-3); font-size: 11px; margin: 10px 0 0;">
+            <p id="wishDemoNote" style="text-align: center; color: var(--ink-3); font-size: 11px; margin: 10px 0 0;">
               演示模式：点击直接显示投币效果（不实际扣款）
             </p>
           </div>
@@ -1369,7 +1369,7 @@
     //   ''（空串）→ 演示模式，一个网络请求都不发，出生资料绝不出设备
     //   '/api'    → 正式上线推荐：同域反代，静态站与 API 同源（spec §3.3）
     //   绝对地址  → 跨域后端，需后端 ALLOWED_ORIGINS 放行本域
-    window.TIANJI_API_BASE = '';  // 留空 = 演示模式，等后端就绪后改成 '/api'
+    window.TIANJI_API_BASE = '';  // '' = 演示模式（一个网络请求都不发）；部署时由 deploy/set-api-base.sh 改成 '/api'
   </script>
   <script src="assets/config.js?v=1" defer></script>
   <script src="assets/compliance.js?v=3" defer></script>
@@ -1377,7 +1377,7 @@
   <script src="assets/asset-library.js" defer></script>
   <script src="assets/shenshou-data.js?v=2" defer></script>
   <script src="assets/shenshou-card.js?v=2" defer></script>
-  <script src="assets/pay.js?v=1" defer></script>
+  <script src="assets/pay.js?v=2" defer></script>
   <script src="assets/chat.js?v=8" defer></script>
 </body>
 </html>
