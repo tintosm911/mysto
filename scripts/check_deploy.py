@@ -380,6 +380,37 @@ if root_ci.exists():
           "根 CI 漏了后端门禁")
 
 # ============================================================
+section("[I] 从 bundle 部署的能力（代码未推远端时的救命通道）")
+# ============================================================
+# 背景：远端仓库可能落后于本机（没 push、或 push 失败）。此时照 DEPLOY.md
+# 的常规命令 clone，会拉到**旧版本**代码 —— 部署出来的站点是旧的，
+# 而且全程不报错。这是最容易踩、也最难发现的坑。
+# bundle 是本机那份代码的完整快照，服务器直接用它，拿到什么就是什么。
+install_sh = (ROOT / "deploy" / "install.sh").read_text(encoding="utf-8")
+deploy_sh = (ROOT / "deploy" / "deploy.sh").read_text(encoding="utf-8")
+deploy_md = (ROOT / "DEPLOY.md").read_text(encoding="utf-8")
+
+# 用正则 + 词边界，而不是字符串包含：
+# "*.bundle" 是 "*.bundleX" 的子串，纯 contains 会让这条门禁永远为真（空断言）。
+_bundle_re = re.compile(r'REPO_URL"?\s*==\s*\*\.bundle\b')
+check(_bundle_re.search(install_sh) and "IS_BUNDLE" in install_sh,
+      "install.sh 认得 .bundle 源",
+      "install.sh 不支持 bundle → 代码没推远端时只能拉到旧版本")
+check("FETCH_HEAD" in install_sh,
+      "install.sh 对 bundle 源按提交取（不 pull）",
+      "bundle 是只读快照，pull 会失败")
+_deploy_bundle_re = re.compile(r'get-url origin\)"?\s*==\s*\*\.bundle\b')
+check(_deploy_bundle_re.search(deploy_sh) and "FETCH_HEAD" in deploy_sh,
+      "deploy.sh 对 bundle 源也能更新",
+      "更新脚本没处理 bundle 源")
+check("从 bundle 部署" in deploy_md and "mysto-" in deploy_md,
+      "DEPLOY.md 写了 bundle 部署步骤",
+      "文档没写这条 → 用户只会照 clone 那两行，部署出旧版本")
+check("origin/main..HEAD" in deploy_md,
+      "DEPLOY.md 提醒先确认远端是否落后",
+      "不提醒的话，没 push 的人根本不知道该走哪条路")
+
+# ============================================================
 # 结果
 # ============================================================
 total = PASSED + len(FAILURES)

@@ -176,6 +176,40 @@ bash /opt/src-tianji/deploy/install.sh
 
 脚本是**幂等**的，重复跑安全，不会覆盖你已填的密钥。
 
+### 2.1 代码还没推上远端时：从 bundle 部署（推荐用这条）
+
+⚠️ **先看这一条**。如果 `github.com/tintosm911/mysto` 上的代码还落后于本机
+（`git rev-list --count origin/main..HEAD` 不为 0），**直接照上面那两行 clone，
+部署出来的会是旧版本** —— 静态站是旧的、门禁也是旧的，而且不报任何错。
+
+bundle 是本机那份代码的完整快照，服务器直接用它，拿到什么就是什么：
+
+```bash
+# 1. 在本机把 bundle 传到服务器（D:\天机阁-灾备\mysto-<日期>.bundle）
+scp "D:\天机阁-灾备\mysto-20261214.bundle" root@<服务器IP>:/root/
+
+# 2. 在服务器上
+git clone --branch main /root/mysto-20261214.bundle /tmp/tianji-src
+cd /tmp/tianji-src
+REPO_URL=/root/mysto-20261214.bundle bash deploy/install.sh
+```
+
+`install.sh` 认得 `.bundle` 结尾的源：会克隆整个快照（不是 shallow），
+后续更新也走 `git fetch origin main` 而不是 `pull`。
+
+> ⚠️ **bundle 是某一时刻的快照，不是活引用**。每次部署前都要重新生成，
+> 否则传上去的是上一次的代码：
+> ```bash
+> git bundle create "D:\天机阁-灾备\mysto-<今天日期>.bundle" --all
+> ```
+> 生成后先自检一遍再传：
+> ```bash
+> git bundle verify "D:\天机阁-灾备\mysto-<今天日期>.bundle"   # 应显示 is okay
+> git clone --branch main "D:\天机阁-灾备\mysto-<今天日期>.bundle" /tmp/t && git -C /tmp/t log --oneline -1
+> ```
+
+推上远端之后，就回到 §2 那两行常规命令。
+
 ---
 
 ## 3. 填密钥

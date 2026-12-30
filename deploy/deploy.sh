@@ -50,9 +50,15 @@ rollback() {
 
 # ---------- 拉代码 ----------
 log "拉取最新代码"
-git fetch --all --tags
-git checkout "$BRANCH"
-git pull --ff-only origin "$BRANCH"
+# origin 指向本地 bundle 时不能 pull（bundle 是只读快照），只能按提交取
+if [[ "$(git remote get-url origin)" == *.bundle ]]; then
+  git fetch origin "$BRANCH"
+  git checkout -B "$BRANCH" FETCH_HEAD
+else
+  git fetch --all --tags
+  git checkout "$BRANCH"
+  git pull --ff-only origin "$BRANCH"
+fi
 
 # ---------- 依赖 ----------
 log "更新依赖"

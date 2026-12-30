@@ -58,13 +58,33 @@ fi
 
 # ---------------------------------------------------------------
 log "4/9 代码"
+# 允许 REPO_URL 指向一个本地 git bundle。
+# 为什么需要：代码还没推上远端（或远端落后于本机）时，直接从 GitHub clone
+# 会拉到旧版本 —— 那是最容易踩的坑：照文档部署，部署出来的却是两个月前的代码。
+# bundle 是本机验证过的那份代码的完整快照，服务器拿到的就是它。
+IS_BUNDLE=0
+if [[ "$REPO_URL" == *.bundle ]]; then
+  IS_BUNDLE=1
+fi
 if [[ -d "$APP_DIR/.git" ]]; then
-  git -C "$APP_DIR" fetch --all --tags
-  git -C "$APP_DIR" checkout "$REPO_BRANCH"
-  git -C "$APP_DIR" pull --ff-only origin "$REPO_BRANCH"
+  git -C "$APP_DIR" remote set-url origin "$REPO_URL" 2>/dev/null || true
+  if [[ $IS_BUNDLE -eq 1 ]]; then
+    # bundle 是只读快照，不能 pull，只能按提交取
+    git -C "$APP_DIR" fetch origin "$REPO_BRANCH"
+    git -C "$APP_DIR" checkout -B "$REPO_BRANCH" FETCH_HEAD
+  else
+    git -C "$APP_DIR" fetch --all --tags
+    git -C "$APP_DIR" checkout "$REPO_BRANCH"
+    git -C "$APP_DIR" pull --ff-only origin "$REPO_BRANCH"
+  fi
 else
   mkdir -p "$APP_DIR"
-  git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+  if [[ $IS_BUNDLE -eq 1 ]]; then
+    # 本地源不用 --depth（bundle 也没有 shallow 支持）
+    git clone --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+  else
+    git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+  fi
 fi
 
 # ---------------------------------------------------------------
